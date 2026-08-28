@@ -10,7 +10,14 @@ Part of the [BARBURAS](https://barburas.com) open-source Android suite.
 
 ## Screenshots
 
-<!-- screenshots -->
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01.png" width="180"/>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02.png" width="180"/>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03.png" width="180"/>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04.png" width="180"/>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05.png" width="180"/>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06.png" width="180"/>
+</p>
 
 ---
 
