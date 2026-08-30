@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.4.0] - 2026-08-30
+
+🐛 Fixed:
+- Map tiles now load correctly; switched from Carto (which started requiring an API key) to OpenStreetMap MAPNIK
+
 ## [1.3.0] - 2026-07-15
 
 ✨ Added:

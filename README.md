@@ -10,14 +10,7 @@ Part of the [BARBURAS](https://barburas.com) open-source Android suite.
 
 ## Screenshots
 
-<p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01.png" width="180"/>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02.png" width="180"/>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03.png" width="180"/>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04.png" width="180"/>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05.png" width="180"/>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06.png" width="180"/>
-</p>
+<!-- screenshots -->
 
 ---
 
@@ -86,4 +79,4 @@ Parts of this app were developed with AI assistance. I always disclose this upfr
 
 [GNU General Public License v3.0](LICENSE)
 
-Copyright © 2026 BARBURAS
+Copyright © 2024 BARBURAS

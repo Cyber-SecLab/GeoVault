@@ -1,6 +1,8 @@
 package com.brbrs.qarib.ui.screens.map
 
 import android.graphics.Color as AndroidColor
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.drawable.GradientDrawable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -18,45 +20,65 @@ import com.brbrs.qarib.domain.model.Place
 import com.brbrs.qarib.ui.theme.LocalIsDark
 import com.brbrs.qarib.ui.theme.categoryColor
 import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.ITileSource
-import org.osmdroid.tileprovider.tilesource.XYTileSource
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 
 /**
- * CartoDB Positron — muted, minimal-label tiles that sit better with
- * Qarib's warm rose/sage palette than the default OSM Mapnik style.
- * Free, no API key required.
+ * Warm light filter — shifts OSM MAPNIK's cold grey tones toward the cream/
+ * beige palette of the original Carto Positron tiles. Applied in light mode.
+ * Reduces blue channel slightly and boosts red/green to add warmth.
  */
-private val CartoPositron: ITileSource = XYTileSource(
-    "CartoDBPositron",
-    0, 20, 256, ".png",
-    arrayOf(
-        "https://a.basemaps.cartocdn.com/light_all/",
-        "https://b.basemaps.cartocdn.com/light_all/",
-        "https://c.basemaps.cartocdn.com/light_all/",
-    ),
-    "© OpenStreetMap contributors © CARTO"
-)
+private val WARM_LIGHT_FILTER: ColorMatrixColorFilter by lazy {
+    // Saturate toward warm cream: slight red boost, slight blue reduction,
+    // overall brightness kept high.
+    val matrix = ColorMatrix(
+        floatArrayOf(
+            1.05f,  0f,    0f,    0f, -8f,   // R: slight boost
+             0f,   1.02f,  0f,    0f, -4f,   // G: slight boost
+             0f,    0f,   0.88f,  0f,  8f,   // B: reduce + offset for warmth
+             0f,    0f,    0f,    1f,  0f,   // A: unchanged
+        )
+    )
+    ColorMatrixColorFilter(matrix)
+}
 
 /**
- * CartoDB Dark Matter — dark-mode counterpart to [CartoPositron].
+ * Dark mode filter — maps OSM MAPNIK tile colours to Qarib's dark palette:
+ *   water (#AAD3DF) → ~#262626
+ *   land  (#F2EFE9) → ~#090909
+ *   roads remain visible as slightly lighter greys
+ *
+ * Method: invert, desaturate to luminance, scale.
+ *   out = s * (0.299*(255-R) + 0.587*(255-G) + 0.114*(255-B))
+ * where s=0.7416 is solved so that OSM water maps to ~38 and land to ~12.
  */
-private val CartoDarkMatter: ITileSource = XYTileSource(
-    "CartoDBDarkMatter",
-    0, 20, 256, ".png",
-    arrayOf(
-        "https://a.basemaps.cartocdn.com/dark_all/",
-        "https://b.basemaps.cartocdn.com/dark_all/",
-        "https://c.basemaps.cartocdn.com/dark_all/",
-    ),
-    "© OpenStreetMap contributors © CARTO"
-)
+private val WARM_DARK_FILTER: ColorMatrixColorFilter by lazy {
+    val s = 0.7416f
+    val cr = -s * 0.299f; val cg = -s * 0.587f; val cb = -s * 0.114f
+    val bias = s * 255f
+    val matrix = ColorMatrix(
+        floatArrayOf(
+            cr, cg, cb, 0f, bias,
+            cr, cg, cb, 0f, bias,
+            cr, cg, cb, 0f, bias,
+             0f, 0f, 0f, 1f,   0f,
+        )
+    )
+    ColorMatrixColorFilter(matrix)
+}
+
+private fun MapView.applyDarkFilter(isDark: Boolean) {
+    overlayManager.tilesOverlay.setColorFilter(
+        if (isDark) WARM_DARK_FILTER else WARM_LIGHT_FILTER
+    )
+}
 
 /**
- * Map view backed by osmdroid (OpenStreetMap tiles) — no Google API key
- * required. Shows a pin per saved place, colored by category.
+ * Map view backed by osmdroid (OpenStreetMap MAPNIK tiles) — no API key
+ * required. In dark mode a colour-matrix inversion is applied to the tile
+ * layer so no second tile provider is needed.
  */
 @Composable
 fun OsmMapView(
@@ -66,18 +88,11 @@ fun OsmMapView(
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val isDark = LocalIsDark.current
-    val tileSource = if (isDark) CartoDarkMatter else CartoPositron
 
-    // categoryColor() is @Composable, so resolve all marker colors here,
-    // in a composable context, before passing them into AndroidView's
-    // factory/update lambdas (which are not composable contexts).
     val markerArgbByPlaceId: Map<String, Int> = places.associate { place ->
         place.id to categoryColor(place.category).toArgb()
     }
 
-    // Only fit the map to all places once, on first load — afterwards the
-    // user's own pan/zoom should be respected even as `places` changes
-    // (e.g. after a sync or filter change).
     val hasFitBounds = remember { mutableStateOf(false) }
 
     AndroidView(
@@ -85,32 +100,28 @@ fun OsmMapView(
             .fillMaxSize()
             .clipToBounds(),
         factory = { ctx ->
-            Configuration.getInstance().userAgentValue = "Qarib-Android-App/0.1"
+            Configuration.getInstance().userAgentValue = "Qarib-Android-App/1.4"
 
             MapView(ctx).apply {
                 layoutParams = android.view.ViewGroup.LayoutParams(
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 )
-                setTileSource(tileSource)
+                setTileSource(TileSourceFactory.MAPNIK)
                 setMultiTouchControls(true)
+                applyDarkFilter(isDark)
 
-                // Default view before the first layout pass / fit-to-bounds.
                 controller.setZoom(12.0)
                 val fallbackCenter = if (places.isNotEmpty()) {
                     GeoPoint(places.first().latitude, places.first().longitude)
                 } else {
-                    // Default to Amsterdam if there are no places yet.
                     GeoPoint(52.3676, 4.9041)
                 }
                 controller.setCenter(fallbackCenter)
             }
         },
         update = { mapView ->
-            if (mapView.tileProvider.tileSource.name() != tileSource.name()) {
-                mapView.setTileSource(tileSource)
-            }
-
+            mapView.applyDarkFilter(isDark)
             mapView.overlays.clear()
 
             for (place in places) {
@@ -137,8 +148,6 @@ fun OsmMapView(
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            // osmdroid recommends pausing/resuming tile downloads with the
-            // lifecycle; handled implicitly by the AndroidView lifecycle.
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> Unit
                 Lifecycle.Event.ON_RESUME -> Unit
@@ -152,16 +161,6 @@ fun OsmMapView(
     }
 }
 
-/**
- * Centers and zooms [mapView] to show all of [places].
- *
- * For a single place, centers on it at a reasonable street-level zoom
- * (a bounding box of one point has zero area, which
- * [MapView.zoomToBoundingBox] handles poorly). For multiple places,
- * fits the bounding box of all of them with padding, deferring to the
- * map's first layout pass if its size isn't known yet (zoomToBoundingBox
- * needs a non-zero view size to compute the right zoom level).
- */
 private fun fitToPlaces(mapView: MapView, places: List<Place>) {
     if (places.size == 1) {
         val place = places.first()
@@ -182,16 +181,12 @@ private fun fitToPlaces(mapView: MapView, places: List<Place>) {
     if (mapView.width > 0 && mapView.height > 0) {
         mapView.zoomToBoundingBox(boundingBox, false, 64)
     } else {
-        // View hasn't been laid out yet — retry once it has a size.
         mapView.addOnFirstLayoutListener { view, _, _, _, _ ->
             (view as MapView).zoomToBoundingBox(boundingBox, false, 64)
         }
     }
 }
 
-/**
- * Builds a simple circular pin drawable tinted with the given ARGB color.
- */
 private fun createMarkerDrawable(color: Int): android.graphics.drawable.Drawable {
     val size = 64
     val drawable = GradientDrawable()
@@ -204,11 +199,7 @@ private fun createMarkerDrawable(color: Int): android.graphics.drawable.Drawable
 }
 
 /**
- * Small, read-only map preview centered on a single point, used in the
- * Add/Edit place screens so the user can confirm where a place will be
- * (or is) located. Pan/zoom are disabled to avoid gesture conflicts with
- * the surrounding scrollable form — re-centers automatically if
- * [latitude]/[longitude] change (e.g. after re-searching a location).
+ * Small, read-only map preview for Add/Edit place screens.
  */
 @Composable
 fun PlacePreviewMap(
@@ -218,23 +209,23 @@ fun PlacePreviewMap(
     modifier: Modifier = Modifier,
 ) {
     val isDark = LocalIsDark.current
-    val tileSource = if (isDark) CartoDarkMatter else CartoPositron
     val markerArgb = accentColor.toArgb()
 
     AndroidView(
         modifier = modifier.clipToBounds(),
         factory = { ctx ->
-            Configuration.getInstance().userAgentValue = "Qarib-Android-App/0.1"
+            Configuration.getInstance().userAgentValue = "Qarib-Android-App/1.4"
 
             MapView(ctx).apply {
                 layoutParams = android.view.ViewGroup.LayoutParams(
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 )
-                setTileSource(tileSource)
+                setTileSource(TileSourceFactory.MAPNIK)
                 setMultiTouchControls(false)
                 setBuiltInZoomControls(false)
-                setOnTouchListener { _, _ -> true } // read-only: swallow touches, no pan/zoom
+                setOnTouchListener { _, _ -> true }
+                applyDarkFilter(isDark)
                 controller.setZoom(15.0)
                 controller.setCenter(GeoPoint(latitude, longitude))
 
@@ -246,10 +237,7 @@ fun PlacePreviewMap(
             }
         },
         update = { mapView ->
-            if (mapView.tileProvider.tileSource.name() != tileSource.name()) {
-                mapView.setTileSource(tileSource)
-            }
-
+            mapView.applyDarkFilter(isDark)
             mapView.controller.setCenter(GeoPoint(latitude, longitude))
 
             mapView.overlays.clear()
