@@ -98,7 +98,7 @@ If my work saves you time, a small tip means a lot:
 
 - [Android Apps](https://github.com/stars/andreibarburas/lists/android-apps)
 - [Home Assistant Apps](https://github.com/andreibarburas/hassio-apps)
-- [Wordpress Plugins](https://github.com/andreibarburas/lists/wordpress-plugins)
+- [Wordpress Plugins](https://github.com/stars/andreibarburas/lists/wordpress-plugins)
 
 ## License
 
