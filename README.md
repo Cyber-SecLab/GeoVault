@@ -67,7 +67,7 @@ No API keys required.
 
 ---
 
-## About
+## About Author
 
 Hi, I'm [Andrei Barburas](https://barburas.com). By day, I work at the intersection of information management, intelligence gathering, and human cyber risk; designing systems that make sense of complexity and surface what usually stays unseen, drawing on a background in counter-terrorism research and the behavioral patterns behind radicalization and digital vulnerability. I also lecture in Ethics, Communication Management, and Cross-Cultural Management, and write and teach courses on psychology, culture, and critical thinking.
 
@@ -86,7 +86,7 @@ If my work saves you time, a small tip means a lot:
 - **Donate:** [bunq.me/barburasdonations](https://bunq.me/barburasdonations?description=Donation%20from%20Github)
 - **GitHub Sponsors:** [github.com/sponsors/andreibarburas](https://github.com/sponsors/andreibarburas)
 - **Website:** [barburas.com](https://barburas.com)
-- **Issues & feature requests:** [open an issue](https://github.com/andreibarburas/nota-android/issues)
+- **Issues & feature requests:** [open an issue](https://github.com/andreibarburas/qarib-android/issues)
 
 ## Links
 
