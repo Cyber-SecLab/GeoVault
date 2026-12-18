@@ -6,7 +6,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.cyberseclab.geovault.data.local.PhotoStorage
+import io.github.cyberseclab.geovault.data.remote.OsmReverseGeocoder
+import io.github.cyberseclab.geovault.data.remote.ReverseGeocodeOutcome
 import io.github.cyberseclab.geovault.data.repository.PlacesRepository
+import io.github.cyberseclab.geovault.domain.model.Category
 import io.github.cyberseclab.geovault.domain.model.CoordinateSystem
 import io.github.cyberseclab.geovault.domain.model.Place
 import io.github.cyberseclab.geovault.domain.model.PrivacyLevel
@@ -14,9 +17,11 @@ import io.github.cyberseclab.geovault.domain.model.deriveCountryFromAddress
 import io.github.cyberseclab.geovault.ui.navigation.GeoVaultRoute
 import io.github.cyberseclab.geovault.ui.theme.PlaceCategory
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -24,7 +29,7 @@ import javax.inject.Inject
 data class EditPlaceUiState(
     val isLoading: Boolean = true,
     val name: String = "",
-    val category: PlaceCategory = PlaceCategory.ATTRACTION,
+    val categoryKey: String = PlaceCategory.ATTRACTION.storageKey,
     val note: String = "",
     val address: String = "",
     val city: String = "",
@@ -37,6 +42,8 @@ data class EditPlaceUiState(
     val privacyLevel: PrivacyLevel = PrivacyLevel.NORMAL,
     val photoPath: String = "",
     val coordinateError: Boolean = false,
+    val isLookupLoading: Boolean = false,
+    val lookupError: String? = null,
     val isSaved: Boolean = false,
 ) {
     val parsedLatitude: Double?
@@ -56,6 +63,9 @@ data class EditPlaceUiState(
 
     val canSave: Boolean
         get() = name.isNotBlank() && parsedLatitude != null && parsedLongitude != null
+
+    val canLookupAddress: Boolean
+        get() = !isLookupLoading && parsedLatitude != null && parsedLongitude != null
 }
 
 @HiltViewModel
@@ -63,9 +73,13 @@ class EditPlaceViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val placesRepository: PlacesRepository,
     private val photoStorage: PhotoStorage,
+    private val osmReverseGeocoder: OsmReverseGeocoder,
 ) : ViewModel() {
 
     private val placeId: String = checkNotNull(savedStateHandle[GeoVaultRoute.PLACE_ID_ARG])
+
+    val categories: StateFlow<List<Category>> = placesRepository.categories
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _uiState = MutableStateFlow(EditPlaceUiState())
     val uiState: StateFlow<EditPlaceUiState> = _uiState.asStateFlow()
@@ -74,6 +88,7 @@ class EditPlaceViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            placesRepository.ensureBuiltInCategories()
             val place = placesRepository.places.first().firstOrNull { it.id == placeId }
             if (place != null) {
                 original = place
@@ -81,7 +96,7 @@ class EditPlaceViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         name = place.name,
-                        category = place.category,
+                        categoryKey = place.categoryKey.ifBlank { place.category.storageKey },
                         note = place.note,
                         address = place.address,
                         city = place.city,
@@ -106,11 +121,11 @@ class EditPlaceViewModel @Inject constructor(
     }
 
     fun onLatitudeChange(lat: String) {
-        _uiState.update { it.copy(latitudeText = lat, coordinateError = false) }
+        _uiState.update { it.copy(latitudeText = lat, coordinateError = false, lookupError = null) }
     }
 
     fun onLongitudeChange(lon: String) {
-        _uiState.update { it.copy(longitudeText = lon, coordinateError = false) }
+        _uiState.update { it.copy(longitudeText = lon, coordinateError = false, lookupError = null) }
     }
 
     fun onAltitudeChange(alt: String) {
@@ -133,8 +148,8 @@ class EditPlaceViewModel @Inject constructor(
         _uiState.update { it.copy(country = country) }
     }
 
-    fun onCategorySelected(category: PlaceCategory) {
-        _uiState.update { it.copy(category = category) }
+    fun onCategorySelected(categoryKey: String) {
+        _uiState.update { it.copy(categoryKey = categoryKey) }
     }
 
     fun onTagsChange(tagsText: String) {
@@ -147,6 +162,32 @@ class EditPlaceViewModel @Inject constructor(
 
     fun onNoteChange(note: String) {
         _uiState.update { it.copy(note = note) }
+    }
+
+    fun lookupAddressFromOsm() {
+        val state = _uiState.value
+        val lat = state.parsedLatitude ?: return
+        val lon = state.parsedLongitude ?: return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLookupLoading = true, lookupError = null) }
+            when (val outcome = osmReverseGeocoder.reverseGeocode(lat, lon)) {
+                is ReverseGeocodeOutcome.Success -> {
+                    val res = outcome.result
+                    _uiState.update { current ->
+                        current.copy(
+                            isLookupLoading = false,
+                            country = res.countryZh.ifBlank { current.country },
+                            city = res.cityZh.ifBlank { current.city },
+                            address = res.localAddress.ifBlank { current.address },
+                        )
+                    }
+                }
+                is ReverseGeocodeOutcome.Error -> {
+                    _uiState.update { it.copy(isLookupLoading = false, lookupError = outcome.message) }
+                }
+            }
+        }
     }
 
     fun onPhotoPicked(uri: Uri) {
@@ -197,8 +238,8 @@ class EditPlaceViewModel @Inject constructor(
             val country = state.country.trim().ifBlank { deriveCountryFromAddress(address) }
             val updated = base.copy(
                 name = state.name.trim(),
-                category = state.category,
-                categoryKey = state.category.storageKey,
+                category = PlaceCategory.fromStorageKey(state.categoryKey),
+                categoryKey = state.categoryKey,
                 note = state.note.trim(),
                 address = address,
                 city = state.city.trim(),

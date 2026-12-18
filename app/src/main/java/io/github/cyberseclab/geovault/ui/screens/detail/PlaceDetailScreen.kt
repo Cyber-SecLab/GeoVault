@@ -72,11 +72,11 @@ import io.github.cyberseclab.geovault.domain.map.ExternalMapAdapter
 import io.github.cyberseclab.geovault.domain.map.ExternalMapProvider
 import io.github.cyberseclab.geovault.domain.model.Visit
 import io.github.cyberseclab.geovault.ui.theme.LocalIsDark
-import io.github.cyberseclab.geovault.ui.theme.categoryColor
-import io.github.cyberseclab.geovault.ui.theme.icon
-import io.github.cyberseclab.geovault.ui.theme.labelRes
+import io.github.cyberseclab.geovault.ui.theme.categoryAccentColorForKey
+import io.github.cyberseclab.geovault.ui.theme.categoryIconForKey
 import io.github.cyberseclab.geovault.ui.theme.geoVaultBackground
 import io.github.cyberseclab.geovault.ui.theme.geoVaultCard
+import io.github.cyberseclab.geovault.ui.theme.resolveCategoryDisplayName
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -92,6 +92,7 @@ fun PlaceDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val visits by viewModel.visits.collectAsState()
+    val categories by viewModel.categories.collectAsState()
     val isDark = LocalIsDark.current
     val context = LocalContext.current
     val place = uiState.place
@@ -128,7 +129,7 @@ fun PlaceDetailScreen(
         ) {
             if (place == null) return@Box
 
-            val accent = categoryColor(place.category)
+            val accent = categoryAccentColorForKey(place.categoryKey)
             val dateFormatter = remember { SimpleDateFormat("dd MMM yyyy · HH:mm", Locale.getDefault()) }
             val shortDateFormatter = remember { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()) }
 
@@ -170,12 +171,12 @@ fun PlaceDetailScreen(
                                 .background(accent.copy(alpha = 0.15f), RoundedCornerShape(14.dp)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(place.category.icon(), contentDescription = null, tint = accent)
+                            Icon(categoryIconForKey(place.categoryKey), contentDescription = null, tint = accent)
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(place.category.labelRes()),
+                                text = resolveCategoryDisplayName(place.categoryKey, categories),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                             )

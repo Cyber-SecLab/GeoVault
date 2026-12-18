@@ -126,7 +126,19 @@
     <string name="taxonomy_title">Categories &amp; Tags</string>
     <string name="taxonomy_categories_section">Categories</string>
     <string name="taxonomy_new_category_hint">New custom category name</string>
+    <string name="taxonomy_sort_hint">New custom categories appear at the top. Use arrows to reorder.</string>
+    <string name="taxonomy_move_top">Move to top</string>
+    <string name="taxonomy_move_up">Move up</string>
+    <string name="taxonomy_move_down">Move down</string>
     <string name="taxonomy_builtin_badge">Built-in</string>
+
+    <!-- On-demand OpenStreetMap reverse geocoding -->
+    <string name="osm_lookup_button">Fill Country (ZH) &amp; Local Address via OSM</string>
+    <string name="osm_lookup_loading">Querying OpenStreetMap…</string>
+    <string name="osm_lookup_error">Address lookup failed: %1$s</string>
+    <string name="osm_privacy_confirm_title">Send coordinate to OpenStreetMap?</string>
+    <string name="osm_privacy_confirm_body">This place is marked Private or Sensitive. Looking up its address will send its coordinates over HTTPS to nominatim.openstreetmap.org.</string>
+    <string name="osm_privacy_confirm_action">Continue Lookup</string>
     <string name="taxonomy_tags_section">Tags</string>
     <string name="taxonomy_new_tag_hint">New tag name</string>
     <string name="taxonomy_add_button">Add</string>

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.cyberseclab.geovault.data.local.PhotoStorage
 import io.github.cyberseclab.geovault.data.repository.PlacesRepository
+import io.github.cyberseclab.geovault.domain.model.Category
 import io.github.cyberseclab.geovault.domain.model.Place
 import io.github.cyberseclab.geovault.domain.model.Visit
 import io.github.cyberseclab.geovault.domain.model.newVisit
@@ -41,6 +42,9 @@ class PlaceDetailViewModel @Inject constructor(
     val uiState: StateFlow<PlaceDetailUiState> = _uiState.asStateFlow()
 
     val visits: StateFlow<List<Visit>> = placesRepository.visitsForPlace(placeId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val categories: StateFlow<List<Category>> = placesRepository.categories
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     init {

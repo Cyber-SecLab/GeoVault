@@ -6,7 +6,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.cyberseclab.geovault.data.local.PhotoStorage
+import io.github.cyberseclab.geovault.data.remote.OsmReverseGeocoder
+import io.github.cyberseclab.geovault.data.remote.ReverseGeocodeOutcome
 import io.github.cyberseclab.geovault.data.repository.PlacesRepository
+import io.github.cyberseclab.geovault.domain.model.Category
 import io.github.cyberseclab.geovault.domain.model.CoordinateSystem
 import io.github.cyberseclab.geovault.domain.model.Place
 import io.github.cyberseclab.geovault.domain.model.PlaceSource
@@ -18,8 +21,10 @@ import io.github.cyberseclab.geovault.domain.util.DuplicateMatch
 import io.github.cyberseclab.geovault.ui.navigation.GeoVaultRoute
 import io.github.cyberseclab.geovault.ui.theme.PlaceCategory
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -34,13 +39,15 @@ data class AddPlaceUiState(
     val address: String = "",
     val city: String = "",
     val country: String = "",
-    val category: PlaceCategory = PlaceCategory.ATTRACTION,
+    val categoryKey: String = PlaceCategory.ATTRACTION.storageKey,
     val tagsText: String = "",
     val privacyLevel: PrivacyLevel = PrivacyLevel.NORMAL,
     val note: String = "",
     val photoPath: String = "",
     val source: String = PlaceSource.MANUAL,
     val coordinateError: Boolean = false,
+    val isLookupLoading: Boolean = false,
+    val lookupError: String? = null,
     val duplicateMatches: List<DuplicateMatch> = emptyList(),
     val isSaved: Boolean = false,
 ) {
@@ -61,6 +68,9 @@ data class AddPlaceUiState(
 
     val canSave: Boolean
         get() = name.isNotBlank() && parsedLatitude != null && parsedLongitude != null
+
+    val canLookupAddress: Boolean
+        get() = !isLookupLoading && parsedLatitude != null && parsedLongitude != null
 }
 
 @HiltViewModel
@@ -68,10 +78,14 @@ class AddPlaceViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val placesRepository: PlacesRepository,
     private val photoStorage: PhotoStorage,
+    private val osmReverseGeocoder: OsmReverseGeocoder,
 ) : ViewModel() {
 
     private val placeId: String = UUID.randomUUID().toString()
     private var existingPlaces: List<Place> = emptyList()
+
+    val categories: StateFlow<List<Category>> = placesRepository.categories
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _uiState = MutableStateFlow(AddPlaceUiState())
     val uiState: StateFlow<AddPlaceUiState> = _uiState.asStateFlow()
@@ -94,6 +108,10 @@ class AddPlaceViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            placesRepository.ensureBuiltInCategories()
+        }
+
+        viewModelScope.launch {
             placesRepository.places.collect { places ->
                 existingPlaces = places
                 recomputeDuplicates()
@@ -107,12 +125,12 @@ class AddPlaceViewModel @Inject constructor(
     }
 
     fun onLatitudeChange(lat: String) {
-        _uiState.update { it.copy(latitudeText = lat, coordinateError = false) }
+        _uiState.update { it.copy(latitudeText = lat, coordinateError = false, lookupError = null) }
         recomputeDuplicates()
     }
 
     fun onLongitudeChange(lon: String) {
-        _uiState.update { it.copy(longitudeText = lon, coordinateError = false) }
+        _uiState.update { it.copy(longitudeText = lon, coordinateError = false, lookupError = null) }
         recomputeDuplicates()
     }
 
@@ -136,8 +154,8 @@ class AddPlaceViewModel @Inject constructor(
         _uiState.update { it.copy(country = country) }
     }
 
-    fun onCategorySelected(category: PlaceCategory) {
-        _uiState.update { it.copy(category = category) }
+    fun onCategorySelected(categoryKey: String) {
+        _uiState.update { it.copy(categoryKey = categoryKey) }
     }
 
     fun onTagsChange(tagsText: String) {
@@ -150,6 +168,33 @@ class AddPlaceViewModel @Inject constructor(
 
     fun onNoteChange(note: String) {
         _uiState.update { it.copy(note = note) }
+    }
+
+    /** Manually triggered OSM Nominatim lookup: fills Chinese country/city & local-language address. */
+    fun lookupAddressFromOsm() {
+        val state = _uiState.value
+        val lat = state.parsedLatitude ?: return
+        val lon = state.parsedLongitude ?: return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLookupLoading = true, lookupError = null) }
+            when (val outcome = osmReverseGeocoder.reverseGeocode(lat, lon)) {
+                is ReverseGeocodeOutcome.Success -> {
+                    val res = outcome.result
+                    _uiState.update { current ->
+                        current.copy(
+                            isLookupLoading = false,
+                            country = res.countryZh.ifBlank { current.country },
+                            city = res.cityZh.ifBlank { current.city },
+                            address = res.localAddress.ifBlank { current.address },
+                        )
+                    }
+                }
+                is ReverseGeocodeOutcome.Error -> {
+                    _uiState.update { it.copy(isLookupLoading = false, lookupError = outcome.message) }
+                }
+            }
+        }
     }
 
     fun onPhotoPicked(uri: Uri) {
@@ -204,7 +249,8 @@ class AddPlaceViewModel @Inject constructor(
             val place = newPlace(
                 id = placeId,
                 name = state.name.trim(),
-                category = state.category,
+                category = PlaceCategory.fromStorageKey(state.categoryKey),
+                categoryKey = state.categoryKey,
                 latitude = lat,
                 longitude = lon,
                 altitude = state.parsedAltitude,

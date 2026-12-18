@@ -15,7 +15,7 @@ Completed full repository audit, development environment verification, Qarib sou
   - Platform tools: `adb` available at `~/Android/Sdk/platform-tools/adb`
 - **Git**:
   - Branch: `develop` (at commit `08a369d`, identical to `main` and `upstream/main`)
-  - Remotes: `origin` (`Cyber-SecLab/qarib-android`), `upstream` (`andreibarburas/qarib-android`)
+  - Remotes: `origin` (`Cyber-SecLab/umami`), `upstream` (`andreibarburas/qarib-android`)
 
 ### Issues Discovered & Resolved
 1. **Incomplete Gradle Wrapper**: Repository contained `gradle/wrapper/gradle-wrapper.properties` (targeting `8.11.1`) but was missing `gradlew`, `gradlew.bat`, and `gradle/wrapper/gradle-wrapper.jar`. Resolved by generating the official Gradle 8.11.1 wrapper files.
@@ -100,3 +100,16 @@ Implemented full local & AES-256-GCM encrypted backup/restore bundling the entir
 - **Unit Tests**: All 24 unit tests passed across 10 test suites.
 - **Installable APK**: `app/build/outputs/apk/debug/app-debug.apk` (`66 MB`).
 - **Security Audit**: Clean — only `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `CAMERA` requested; zero `INTERNET`, zero `ACCESS_BACKGROUND_LOCATION`, zero proprietary SDKs, `usesCleartextTraffic="false"`, `allowBackup="false"`.
+
+---
+
+## Session 2 — User Feedback Fixes: Dynamic Custom Categories, Sorting & Manual OSM Reverse Geocoding
+
+### Changes Made
+1. **Dynamic Custom Categories Everywhere**: Updated `CategoryPicker`, `AddPlaceScreen`, `EditPlaceScreen`, `PlacesScreen` (filter bar + More Filters sheet), `PlaceListItem`, and `PlaceDetailScreen` to load categories dynamically from Room `categories` table ordered by `sortOrder`.
+2. **Category Sorting & New-on-Top**: New custom categories default to `minSortOrder - 1` (front of list). Added Move to Top / Move Up / Move Down controls in `CategoriesTagsScreen` persisted to Room without schema bump.
+3. **On-Demand OpenStreetMap Reverse Geocoding (Option B)**: Added `OsmReverseGeocoder` (HTTPS-only `nominatim.openstreetmap.org/reverse`, manual trigger button in Add/Edit screens) filling Chinese country/city (`zh-CN`) and native local-language address, with explicit privacy confirmation dialog for `private` / `sensitive` places.
+
+### Build & Test Results
+- **Command**: `./gradlew assembleDebug testDebugUnitTest --console=plain`
+- **Result**: `BUILD SUCCESSFUL` in `7s` (0 errors, 0 warnings, 26 unit tests passed).

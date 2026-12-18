@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
+    <!-- Strictly for user-triggered OpenStreetMap Nominatim reverse geocoding (HTTPS only) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Optional photo capture for place photos -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />

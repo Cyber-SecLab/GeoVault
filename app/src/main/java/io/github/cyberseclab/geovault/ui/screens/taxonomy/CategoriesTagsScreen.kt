@@ -17,8 +17,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.VerticalAlignTop
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -45,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import io.github.cyberseclab.geovault.R
 import io.github.cyberseclab.geovault.ui.theme.LocalIsDark
+import io.github.cyberseclab.geovault.ui.theme.categoryDisplayName
 import io.github.cyberseclab.geovault.ui.theme.geoVaultBackground
 import io.github.cyberseclab.geovault.ui.theme.geoVaultCard
 
@@ -120,23 +124,29 @@ fun CategoriesTagsScreen(
                     }
                 }
 
+                Text(
+                    text = stringResource(R.string.taxonomy_sort_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .geoVaultCard(isDark, cornerRadius = 16.dp)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     categories.forEachIndexed { index, category ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 8.dp),
+                                .padding(vertical = 6.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
                                 Text(
-                                    text = category.name,
+                                    text = categoryDisplayName(category),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
@@ -148,14 +158,52 @@ fun CategoriesTagsScreen(
                                     )
                                 }
                             }
-                            if (!category.isBuiltIn) {
-                                IconButton(onClick = { viewModel.deleteCategory(category.id) }) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = { viewModel.moveCategoryToTop(category.id) },
+                                    enabled = index > 0,
+                                    modifier = Modifier.size(34.dp),
+                                ) {
                                     Icon(
-                                        Icons.Outlined.Delete,
-                                        contentDescription = stringResource(R.string.place_detail_confirm_delete),
-                                        tint = MaterialTheme.colorScheme.error,
+                                        Icons.Outlined.VerticalAlignTop,
+                                        contentDescription = stringResource(R.string.taxonomy_move_top),
                                         modifier = Modifier.size(18.dp),
                                     )
+                                }
+                                IconButton(
+                                    onClick = { viewModel.moveCategoryUp(category.id) },
+                                    enabled = index > 0,
+                                    modifier = Modifier.size(34.dp),
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.ArrowUpward,
+                                        contentDescription = stringResource(R.string.taxonomy_move_up),
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { viewModel.moveCategoryDown(category.id) },
+                                    enabled = index < categories.lastIndex,
+                                    modifier = Modifier.size(34.dp),
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.ArrowDownward,
+                                        contentDescription = stringResource(R.string.taxonomy_move_down),
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                                if (!category.isBuiltIn) {
+                                    IconButton(
+                                        onClick = { viewModel.deleteCategory(category.id) },
+                                        modifier = Modifier.size(34.dp),
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.Delete,
+                                            contentDescription = stringResource(R.string.place_detail_confirm_delete),
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
                                 }
                             }
                         }

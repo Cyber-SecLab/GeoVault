@@ -27,8 +27,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import io.github.cyberseclab.geovault.domain.model.Place
-import io.github.cyberseclab.geovault.ui.theme.categoryColor
-import io.github.cyberseclab.geovault.ui.theme.icon
+import io.github.cyberseclab.geovault.ui.theme.categoryAccentColorForKey
+import io.github.cyberseclab.geovault.ui.theme.categoryIconForKey
 import io.github.cyberseclab.geovault.ui.theme.labelRes
 import java.io.File
 import java.util.Locale
@@ -37,12 +37,15 @@ import java.util.Locale
 @Composable
 fun PlaceListItem(
     place: Place,
+    categoryLabel: String? = null,
     onClick: () -> Unit,
     onLongClick: () -> Unit = {},
     selected: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val accent = categoryColor(place.category)
+    val accent = categoryAccentColorForKey(place.categoryKey)
+    val catIcon = categoryIconForKey(place.categoryKey)
+    val displayCategory = categoryLabel ?: stringResource(place.category.labelRes())
     val shape = RoundedCornerShape(16.dp)
 
     Surface(
@@ -90,7 +93,7 @@ fun PlaceListItem(
                             .clip(RoundedCornerShape(12.dp)),
                         error = {
                             Icon(
-                                imageVector = place.category.icon(),
+                                imageVector = catIcon,
                                 contentDescription = null,
                                 tint = accent,
                             )
@@ -98,7 +101,7 @@ fun PlaceListItem(
                     )
                 } else {
                     Icon(
-                        imageVector = place.category.icon(),
+                        imageVector = catIcon,
                         contentDescription = null,
                         tint = accent,
                     )
@@ -123,7 +126,7 @@ fun PlaceListItem(
                     else -> String.format(Locale.US, "%.5f, %.5f", place.latitude, place.longitude)
                 }
                 Text(
-                    text = "${stringResource(place.category.labelRes())} · $locationSummary",
+                    text = "$displayCategory · $locationSummary",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

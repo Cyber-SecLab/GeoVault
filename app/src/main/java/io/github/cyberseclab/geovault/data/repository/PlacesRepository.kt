@@ -69,6 +69,8 @@ class PlacesRepository @Inject constructor(
     suspend fun addCustomCategory(name: String): Category? {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return null
+        ensureBuiltInCategories()
+        val minOrder = categoryDao.getMinSortOrder() ?: 0
         val slug = "custom_" + trimmed.lowercase().replace(Regex("[^a-z0-9\\u4e00-\\u9fa5]+"), "_") +
             "_" + UUID.randomUUID().toString().take(6)
         val entity = CategoryEntity(
@@ -76,7 +78,7 @@ class PlacesRepository @Inject constructor(
             name = trimmed,
             iconName = "place",
             isBuiltIn = false,
-            sortOrder = 100,
+            sortOrder = minOrder - 1,
         )
         categoryDao.insertIgnore(entity)
         return entity.toDomain()
@@ -84,6 +86,38 @@ class PlacesRepository @Inject constructor(
 
     suspend fun deleteCustomCategory(categoryId: String) {
         categoryDao.deleteCustom(categoryId)
+    }
+
+    suspend fun moveCategoryUp(categoryId: String) {
+        val list = categoryDao.getAll().toMutableList()
+        val idx = list.indexOfFirst { it.id == categoryId }
+        if (idx <= 0) return
+        val item = list.removeAt(idx)
+        list.add(idx - 1, item)
+        persistCategoryOrder(list)
+    }
+
+    suspend fun moveCategoryDown(categoryId: String) {
+        val list = categoryDao.getAll().toMutableList()
+        val idx = list.indexOfFirst { it.id == categoryId }
+        if (idx < 0 || idx >= list.lastIndex) return
+        val item = list.removeAt(idx)
+        list.add(idx + 1, item)
+        persistCategoryOrder(list)
+    }
+
+    suspend fun moveCategoryToTop(categoryId: String) {
+        val list = categoryDao.getAll().toMutableList()
+        val idx = list.indexOfFirst { it.id == categoryId }
+        if (idx <= 0) return
+        val item = list.removeAt(idx)
+        list.add(0, item)
+        persistCategoryOrder(list)
+    }
+
+    private suspend fun persistCategoryOrder(ordered: List<CategoryEntity>) {
+        val updated = ordered.mapIndexed { index, entity -> entity.copy(sortOrder = index) }
+        categoryDao.updateAll(updated)
     }
 
     // ── Tag management ───────────────────────────────────────────────────────

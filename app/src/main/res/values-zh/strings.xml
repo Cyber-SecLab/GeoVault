@@ -126,7 +126,19 @@
     <string name="taxonomy_title">分类与标签</string>
     <string name="taxonomy_categories_section">地点分类</string>
     <string name="taxonomy_new_category_hint">输入新自定义分类名称</string>
+    <string name="taxonomy_sort_hint">新建分类默认排在最前，可点击右侧箭头自由调整顺序。</string>
+    <string name="taxonomy_move_top">置顶</string>
+    <string name="taxonomy_move_up">上移</string>
+    <string name="taxonomy_move_down">下移</string>
     <string name="taxonomy_builtin_badge">内置分类</string>
+
+    <!-- 手动触发 OpenStreetMap 开源地址补全 -->
+    <string name="osm_lookup_button">通过 OpenStreetMap 补全中文国家与当地地址</string>
+    <string name="osm_lookup_loading">正在查询 OpenStreetMap…</string>
+    <string name="osm_lookup_error">地址查询失败：%1$s</string>
+    <string name="osm_privacy_confirm_title">向 OpenStreetMap 发送该坐标？</string>
+    <string name="osm_privacy_confirm_body">当前地点被标记为「私密」或「敏感」。补全地址会通过 HTTPS 将该经纬度发送至开源服务 nominatim.openstreetmap.org，是否继续？</string>
+    <string name="osm_privacy_confirm_action">确认查询</string>
     <string name="taxonomy_tags_section">标签</string>
     <string name="taxonomy_new_tag_hint">输入新标签名称</string>
     <string name="taxonomy_add_button">添加</string>

@@ -74,17 +74,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import io.github.cyberseclab.geovault.R
+import io.github.cyberseclab.geovault.domain.model.Category
 import io.github.cyberseclab.geovault.domain.model.Place as DomainPlace
 import io.github.cyberseclab.geovault.domain.model.Tag
 import io.github.cyberseclab.geovault.ui.components.PlaceListItem
 import io.github.cyberseclab.geovault.ui.theme.LocalIsDark
-import io.github.cyberseclab.geovault.ui.theme.PlaceCategory
-import io.github.cyberseclab.geovault.ui.theme.categoryColor
+import io.github.cyberseclab.geovault.ui.theme.categoryAccentColorForKey
+import io.github.cyberseclab.geovault.ui.theme.categoryDisplayName
+import io.github.cyberseclab.geovault.ui.theme.categoryIconForKey
 import io.github.cyberseclab.geovault.ui.theme.geoVaultBackground
 import io.github.cyberseclab.geovault.ui.theme.geoVaultCardElevated
 import io.github.cyberseclab.geovault.ui.theme.geoVaultChip
-import io.github.cyberseclab.geovault.ui.theme.icon
-import io.github.cyberseclab.geovault.ui.theme.labelRes
+import io.github.cyberseclab.geovault.ui.theme.resolveCategoryDisplayName
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -101,6 +102,7 @@ fun PlacesScreen(
 ) {
     val sections by viewModel.countrySections.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
+    val allCategories by viewModel.allCategories.collectAsState()
     val allTags by viewModel.allTags.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
     val totalCount by viewModel.totalCount.collectAsState()
@@ -252,7 +254,8 @@ fun PlacesScreen(
                 )
 
                 CategoryFilterRow(
-                    selected = uiState.selectedCategories,
+                    categories = allCategories,
+                    selectedKeys = uiState.selectedCategoryKeys,
                     onToggle = viewModel::toggleCategory,
                     onMoreFilters = { showMoreFilters = true },
                     isDark = isDark,
@@ -271,7 +274,7 @@ fun PlacesScreen(
                     if (sections.isEmpty()) {
                         EmptyState(
                             hasFilters = uiState.searchQuery.isNotBlank() ||
-                                uiState.selectedCategories.isNotEmpty() ||
+                                uiState.selectedCategoryKeys.isNotEmpty() ||
                                 uiState.selectedTags.isNotEmpty(),
                             searchQuery = uiState.searchQuery,
                             onAddPlace = onAddPlace,
@@ -279,6 +282,7 @@ fun PlacesScreen(
                     } else {
                         CountryGroupedList(
                             sections = sections,
+                            categories = allCategories,
                             selectedIds = uiState.selectedPlaceIds,
                             isSelectionMode = uiState.isSelectionMode,
                             onPlaceClick = { placeId ->
@@ -300,7 +304,8 @@ fun PlacesScreen(
 
     if (showMoreFilters) {
         MoreFiltersSheet(
-            selectedCategories = uiState.selectedCategories,
+            categories = allCategories,
+            selectedKeys = uiState.selectedCategoryKeys,
             showVisited = uiState.showVisited,
             onToggleCategory = viewModel::toggleCategory,
             onShowVisitedChange = viewModel::setShowVisited,
@@ -559,8 +564,9 @@ private fun Modifier.geoVaultPillBackground(): Modifier {
 
 @Composable
 private fun CategoryFilterRow(
-    selected: Set<PlaceCategory>,
-    onToggle: (PlaceCategory) -> Unit,
+    categories: List<Category>,
+    selectedKeys: Set<String>,
+    onToggle: (String) -> Unit,
     onMoreFilters: () -> Unit,
     isDark: Boolean,
 ) {
@@ -580,12 +586,12 @@ private fun CategoryFilterRow(
                 contentDescription = stringResource(R.string.places_more_filters),
             )
         }
-        items(PlaceCategory.entries.toList()) { category ->
+        items(categories, key = { it.id }) { category ->
             CategoryChip(
                 category = category,
-                selected = category in selected,
+                selected = category.storageKey in selectedKeys,
                 isDark = isDark,
-                onClick = { onToggle(category) },
+                onClick = { onToggle(category.storageKey) },
             )
         }
     }
@@ -618,12 +624,12 @@ private fun FilterIconChip(
 
 @Composable
 private fun CategoryChip(
-    category: PlaceCategory,
+    category: Category,
     selected: Boolean,
     isDark: Boolean,
     onClick: () -> Unit,
 ) {
-    val accent = categoryColor(category)
+    val accent = categoryAccentColorForKey(category.storageKey)
     Row(
         modifier = Modifier
             .height(36.dp)
@@ -634,14 +640,14 @@ private fun CategoryChip(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = category.icon(),
+            imageVector = categoryIconForKey(category.storageKey),
             contentDescription = null,
             tint = if (selected) MaterialTheme.colorScheme.primary else accent,
             modifier = Modifier.size(16.dp),
         )
         Spacer(Modifier.width(6.dp))
         Text(
-            text = stringResource(category.labelRes()),
+            text = categoryDisplayName(category),
             style = MaterialTheme.typography.labelMedium,
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -667,6 +673,7 @@ private sealed class ListRow {
 @Composable
 private fun CountryGroupedList(
     sections: List<CountrySection>,
+    categories: List<Category>,
     selectedIds: Set<String>,
     isSelectionMode: Boolean,
     onPlaceClick: (String) -> Unit,
@@ -718,6 +725,7 @@ private fun CountryGroupedList(
                     is ListRow.VisitedLabel -> VisitedSectionLabel()
                     is ListRow.Item -> PlaceListItem(
                         place = row.place,
+                        categoryLabel = resolveCategoryDisplayName(row.place.categoryKey, categories),
                         selected = row.place.id in selectedIds,
                         onClick = { onPlaceClick(row.place.id) },
                         onLongClick = { onPlaceLongClick(row.place.id) },
@@ -794,9 +802,10 @@ private fun AlphabetSidebar(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MoreFiltersSheet(
-    selectedCategories: Set<PlaceCategory>,
+    categories: List<Category>,
+    selectedKeys: Set<String>,
     showVisited: Boolean,
-    onToggleCategory: (PlaceCategory) -> Unit,
+    onToggleCategory: (String) -> Unit,
     onShowVisitedChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -816,28 +825,28 @@ private fun MoreFiltersSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(8.dp))
-            PlaceCategory.entries.forEach { category ->
+            categories.forEach { category ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickableNoIndication { onToggleCategory(category) }
+                        .clickableNoIndication { onToggleCategory(category.storageKey) }
                         .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(
-                        checked = category in selectedCategories,
-                        onCheckedChange = { onToggleCategory(category) },
+                        checked = category.storageKey in selectedKeys,
+                        onCheckedChange = { onToggleCategory(category.storageKey) },
                     )
                     Icon(
-                        imageVector = category.icon(),
+                        imageVector = categoryIconForKey(category.storageKey),
                         contentDescription = null,
-                        tint = categoryColor(category),
+                        tint = categoryAccentColorForKey(category.storageKey),
                         modifier = Modifier
                             .size(18.dp)
                             .padding(horizontal = 4.dp),
                     )
                     Text(
-                        text = stringResource(category.labelRes()),
+                        text = categoryDisplayName(category),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )

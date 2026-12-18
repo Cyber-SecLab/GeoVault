@@ -41,6 +41,24 @@ class CategoriesTagsViewModel @Inject constructor(
         }
     }
 
+    fun moveCategoryUp(categoryId: String) {
+        viewModelScope.launch {
+            placesRepository.moveCategoryUp(categoryId)
+        }
+    }
+
+    fun moveCategoryDown(categoryId: String) {
+        viewModelScope.launch {
+            placesRepository.moveCategoryDown(categoryId)
+        }
+    }
+
+    fun moveCategoryToTop(categoryId: String) {
+        viewModelScope.launch {
+            placesRepository.moveCategoryToTop(categoryId)
+        }
+    }
+
     fun addTag(name: String) {
         viewModelScope.launch {
             placesRepository.createTag(name)

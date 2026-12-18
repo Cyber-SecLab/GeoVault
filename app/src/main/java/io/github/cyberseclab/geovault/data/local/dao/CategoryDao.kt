@@ -19,6 +19,9 @@ interface CategoryDao {
     @Query("SELECT * FROM categories WHERE storageKey = :key LIMIT 1")
     suspend fun getByKey(key: String): CategoryEntity?
 
+    @Query("SELECT MIN(sortOrder) FROM categories")
+    suspend fun getMinSortOrder(): Int?
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore(category: CategoryEntity): Long
 
@@ -27,6 +30,9 @@ interface CategoryDao {
 
     @Update
     suspend fun update(category: CategoryEntity)
+
+    @Update
+    suspend fun updateAll(categories: List<CategoryEntity>)
 
     @Query("DELETE FROM categories WHERE id = :id AND isBuiltIn = 0")
     suspend fun deleteCustom(id: String)

@@ -10,36 +10,40 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import io.github.cyberseclab.geovault.ui.theme.PlaceCategory
-import io.github.cyberseclab.geovault.ui.theme.categoryColor
-import io.github.cyberseclab.geovault.ui.theme.icon
-import io.github.cyberseclab.geovault.ui.theme.labelRes
+import io.github.cyberseclab.geovault.domain.model.Category
+import io.github.cyberseclab.geovault.ui.theme.categoryAccentColorForKey
+import io.github.cyberseclab.geovault.ui.theme.categoryDisplayName
+import io.github.cyberseclab.geovault.ui.theme.categoryIconForKey
 
 @Composable
 fun CategoryPicker(
-    selected: PlaceCategory,
-    onSelect: (PlaceCategory) -> Unit
+    categories: List<Category>,
+    selectedKey: String,
+    onSelect: (String) -> Unit,
 ) {
     LazyRow(
         modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(end = 4.dp),
     ) {
-        items(PlaceCategory.entries.toList()) { category ->
-            val isSelected = category == selected
+        items(categories, key = { it.id }) { category ->
+            val isSelected = category.storageKey == selectedKey
             FilterChip(
                 selected = isSelected,
-                onClick = { onSelect(category) },
-                label = { Text(stringResource(category.labelRes())) },
+                onClick = { onSelect(category.storageKey) },
+                label = { Text(categoryDisplayName(category)) },
                 leadingIcon = {
                     Icon(
-                        imageVector = category.icon(),
+                        imageVector = categoryIconForKey(category.storageKey),
                         contentDescription = null,
-                        tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else categoryColor(category)
+                        tint = if (isSelected) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            categoryAccentColorForKey(category.storageKey)
+                        },
                     )
-                }
+                },
             )
         }
     }

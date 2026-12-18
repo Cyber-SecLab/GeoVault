@@ -7,6 +7,7 @@ import io.github.cyberseclab.geovault.data.location.CapturedLocation
 import io.github.cyberseclab.geovault.data.location.LocationCaptureResult
 import io.github.cyberseclab.geovault.data.location.OfflineLocationProvider
 import io.github.cyberseclab.geovault.data.repository.PlacesRepository
+import io.github.cyberseclab.geovault.domain.model.Category
 import io.github.cyberseclab.geovault.domain.model.CoordinateSystem
 import io.github.cyberseclab.geovault.domain.model.Place
 import io.github.cyberseclab.geovault.domain.model.PlaceSource
@@ -47,7 +48,7 @@ sealed class GpsCaptureState {
 
 data class PlacesUiState(
     val searchQuery: String = "",
-    val selectedCategories: Set<PlaceCategory> = emptySet(),
+    val selectedCategoryKeys: Set<String> = emptySet(),
     val selectedTags: Set<String> = emptySet(),
     val showVisited: Boolean = true,
     val selectedPlaceIds: Set<String> = emptySet(),
@@ -64,6 +65,9 @@ class PlacesViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val allPlaces: StateFlow<List<Place>> = placesRepository.places
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val allCategories: StateFlow<List<Category>> = placesRepository.categories
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val allTags: StateFlow<List<Tag>> = placesRepository.tags
@@ -155,11 +159,11 @@ class PlacesViewModel @Inject constructor(
         _uiState.update { it.copy(searchQuery = query) }
     }
 
-    fun toggleCategory(category: PlaceCategory) {
+    fun toggleCategory(categoryKey: String) {
         _uiState.update {
-            val current = it.selectedCategories
-            val updated = if (category in current) current - category else current + category
-            it.copy(selectedCategories = updated)
+            val current = it.selectedCategoryKeys
+            val updated = if (categoryKey in current) current - categoryKey else current + categoryKey
+            it.copy(selectedCategoryKeys = updated)
         }
     }
 
@@ -230,8 +234,8 @@ class PlacesViewModel @Inject constructor(
                     place.tags.any { it.lowercase().contains(q) }
             }
         }
-        if (state.selectedCategories.isNotEmpty()) {
-            result = result.filter { it.category in state.selectedCategories }
+        if (state.selectedCategoryKeys.isNotEmpty()) {
+            result = result.filter { it.categoryKey in state.selectedCategoryKeys }
         }
         if (state.selectedTags.isNotEmpty()) {
             result = result.filter { place ->

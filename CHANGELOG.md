@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1] - 2026-12-18
+
+### Added
+- Full support for custom categories across Add/Edit screens, Home filter chips, More Filters sheet, list items, and detail screen.
+- Category reordering controls (Pin to Top / Move Up / Move Down) in Categories & Tags management; newly created categories default to the top of the list.
+- On-demand, manual-trigger OpenStreetMap Nominatim reverse geocoding button in Add/Edit place screens to fill Chinese country/city and native local-language street address (with privacy confirmation for Private/Sensitive places, HTTPS only).
+
 ## [0.1.0] - 2026-12-18 (GeoVault MVP — Phases 1–4)
 
 ### Added

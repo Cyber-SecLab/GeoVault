@@ -5,29 +5,39 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -54,7 +64,9 @@ fun EditPlaceScreen(
     viewModel: EditPlaceViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val categories by viewModel.categories.collectAsState()
     val isDark = LocalIsDark.current
+    var showOsmPrivacyWarning by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.isSaved) {
         if (uiState.isSaved) onSaved()
@@ -142,6 +154,42 @@ fun EditPlaceScreen(
                         )
                     }
 
+                    // On-demand OpenStreetMap reverse geocoding button
+                    OutlinedButton(
+                        onClick = {
+                            if (uiState.privacyLevel == PrivacyLevel.PRIVATE ||
+                                uiState.privacyLevel == PrivacyLevel.SENSITIVE
+                            ) {
+                                showOsmPrivacyWarning = true
+                            } else {
+                                viewModel.lookupAddressFromOsm()
+                            }
+                        },
+                        enabled = uiState.canLookupAddress,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 10.dp),
+                    ) {
+                        if (uiState.isLookupLoading) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.osm_lookup_loading))
+                        } else {
+                            Icon(Icons.Outlined.Public, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.osm_lookup_button))
+                        }
+                    }
+
+                    uiState.lookupError?.let { err ->
+                        Text(
+                            text = stringResource(R.string.osm_lookup_error, err),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+
                     OutlinedTextField(
                         value = uiState.altitudeText,
                         onValueChange = viewModel::onAltitudeChange,
@@ -209,7 +257,8 @@ fun EditPlaceScreen(
                         value = uiState.address,
                         onValueChange = viewModel::onAddressChange,
                         label = { Text(stringResource(R.string.place_address_label)) },
-                        singleLine = true,
+                        minLines = 1,
+                        maxLines = 3,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 12.dp),
@@ -222,7 +271,8 @@ fun EditPlaceScreen(
                         modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
                     )
                     CategoryPicker(
-                        selected = uiState.category,
+                        categories = categories,
+                        selectedKey = uiState.categoryKey,
                         onSelect = viewModel::onCategorySelected,
                     )
 
@@ -305,5 +355,26 @@ fun EditPlaceScreen(
                 }
             }
         }
+    }
+
+    if (showOsmPrivacyWarning) {
+        AlertDialog(
+            onDismissRequest = { showOsmPrivacyWarning = false },
+            title = { Text(stringResource(R.string.osm_privacy_confirm_title)) },
+            text = { Text(stringResource(R.string.osm_privacy_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showOsmPrivacyWarning = false
+                    viewModel.lookupAddressFromOsm()
+                }) {
+                    Text(stringResource(R.string.osm_privacy_confirm_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showOsmPrivacyWarning = false }) {
+                    Text(stringResource(R.string.dialog_cancel))
+                }
+            },
+        )
     }
 }
