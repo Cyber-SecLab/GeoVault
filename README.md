@@ -11,11 +11,12 @@ GeoVault helps you capture, organize, tag, search, back up, and migrate your per
 ### Offline Location Capture
 - **One-Tap Offline GPS Capture**: Uses standard Android `LocationManager` (zero Google Play Services), enforces fix freshness (`<= 60s`), and records coordinates (WGS-84), timestamp, horizontal accuracy, and altitude.
 - **Offline Manual Entry**: Add or edit places with latitude/longitude validation, altitude, CRS (`WGS-84`, `GCJ-02`, `BD-09` with original coordinate preservation), country, city, address, category, tags, privacy level, notes, and photos.
+- **On-Demand OpenStreetMap Address Lookup**: Optional, strictly manual button in Add/Edit screens to fill **Chinese country/region & city** and **local-language street address** via OpenStreetMap Nominatim (HTTPS only; never runs automatically; shows privacy confirmation for Private/Sensitive places).
 - **Share Link Receiver**: Share locations from Google Maps, Amap (auto-detected `GCJ-02`), or `geo:` links directly into GeoVault.
 
 ### Personal Geolocation Database
 - **Room / SQLite v7** with explicit non-destructive migrations (`MIGRATION_1_2` through `MIGRATION_6_7`) and exported schemas.
-- **Organization**: Built-in + custom categories, normalized tags, keyword search (name, country, city, address, notes, tags), multi-filter, visit history with photos, Haversine duplicate detection, and long-press multi-select batch operations (batch tag, batch export, batch delete).
+- **Organization**: Built-in + custom categories with custom sort order (Pin to Top / Move Up / Move Down, new categories appear first), normalized tags, keyword search (name, country, city, address, notes, tags), multi-filter, visit history with photos, Haversine duplicate detection, and long-press multi-select batch operations (batch tag, batch export, batch delete).
 
 ### Open Data Exchange
 - **Bidirectional CSV, KML 2.2, GPX 1.1, and JSON v7** import & export.
@@ -33,7 +34,7 @@ GeoVault helps you capture, organize, tag, search, back up, and migrate your per
 
 ## Security & Privacy Summary
 
-- **Zero network permissions** (`INTERNET` is not requested).
+- **No background network requests**: `INTERNET` is declared strictly for user-triggered, HTTPS-only OpenStreetMap Nominatim address lookups (with privacy confirmation for Private/Sensitive places). All core capture, CRUD, search, exchange, and backup features work 100% offline.
 - **Zero background tracking** (`ACCESS_BACKGROUND_LOCATION` is not requested).
 - **Zero proprietary SDKs** (`play-services-location` removed; no ads, analytics, or telemetry).
 - `android:usesCleartextTraffic="false"` and `android:allowBackup="false"`.

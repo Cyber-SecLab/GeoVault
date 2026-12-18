@@ -43,25 +43,29 @@ Original Qarib is a single-module Android application (`:app`) written in Kotlin
 | `com.google.android.gms:play-services-location` | 21.3.0 | **Proprietary (Google)** | **Must Remove** in Phase 1 (conflicts with Privacy-First & F-Droid / FOSS principles) |
 | JUnit 4 / AndroidX Test / Espresso | 4.13.2 / 1.2.1 / 3.6.1 | EPL-1.0 / Apache-2.0 | **Keep** (test-only) |
 
-## 2. Target GeoVault Architecture (Planned)
+## 2. Implemented GeoVault Architecture (`io.github.cyberseclab.geovault`)
 
 ```
-app/
+app/src/main/java/io/github/cyberseclab/geovault/
+├── biometric/           # BiometricHelper (BIOMETRIC_STRONG or DEVICE_CREDENTIAL)
 ├── data/
-│   ├── local/           # Room DB (v7+), Entities, DAOs, Migrations, PhotoStorage, DataStore
-│   ├── exchange/        # CSV, KML, GPX, JSON importers & exporters + duplicate detector
-│   ├── backup/          # Versioned archive packager + AES-256-GCM encryption
-│   ├── location/        # Offline Android LocationManager GPS capture (freshness & accuracy)
-│   └── repository/      # PlacesRepository, CategoryRepository, TagRepository, SettingsRepository
+│   ├── backup/          # BackupManager, BackupArchiveCodec (ZIP + manifest + place/visit photos)
+│   ├── exchange/        # CsvExchangeCodec, KmlExchangeCodec, GpxExchangeCodec, JsonExchangeCodec, DataExchangeManager
+│   ├── local/           # GeoVaultDatabase (Room v7), PlaceEntity, VisitEntity, CategoryEntity, TagEntity, DAOs, PhotoStorage
+│   ├── location/        # OfflineLocationProvider (Android LocationManager, freshness & accuracy checks)
+│   ├── remote/          # OsmReverseGeocoder (manual HTTPS-only Nominatim), PlacesJsonSerializer, GpxParser
+│   └── repository/      # PlacesRepository (CRUD, categories/sorting, tags, visits), SettingsRepository
+├── di/                  # AppModule, DataStoreQualifiers
 ├── domain/
-│   ├── model/           # Place, Category, Tag, Visit, CoordinateSystem, PrivacyLevel, ImportPreview
-│   └── map/             # Isolated ExternalMapAdapter (Google Maps, Amap, Generic geo: URI)
-├── security/            # BiometricHelper, BackupCrypto, PrivacyPolicy / ExportGuard
+│   ├── map/             # Isolated ExternalMapAdapter (Google Maps, Amap CRS-aware, generic geo:)
+│   ├── model/           # Place, Visit, Category, Tag, CoordinateSystem, PrivacyLevel, PlaceSource
+│   └── util/            # DuplicateDetector (Haversine + name similarity), LocationLinkParser
+├── security/            # BackupCrypto (AES-256-GCM + PBKDF2-HMAC-SHA256)
 └── ui/
-    ├── navigation/      # GeoVaultNavHost
-    ├── theme/           # Material 3 Theme (Light/Dark, bilingual)
-    ├── components/      # Reusable Compose components
-    └── screens/         # Home/Capture, Places List, Detail, Add/Edit, Categories/Tags, Exchange, Backup, Settings, AppLock
+    ├── components/      # Dynamic CategoryPicker, PhotoPicker, PlaceListItem
+    ├── navigation/      # GeoVaultRoute
+    ├── screens/         # list (Home + GPS), add, edit, detail, taxonomy (Categories/Tags + sort), exchange, backup, settings, applock
+    └── theme/           # Material 3 Theme (Light/Dark, EN/ZH, text scaling)
 ```
 
 ## 3. Target Database Schema Evolution (Planned for Phase 2)
