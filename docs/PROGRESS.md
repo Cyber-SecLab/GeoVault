@@ -15,7 +15,7 @@ Completed full repository audit, development environment verification, Qarib sou
   - Platform tools: `adb` available at `~/Android/Sdk/platform-tools/adb`
 - **Git**:
   - Branch: `develop` (at commit `08a369d`, identical to `main` and `upstream/main`)
-  - Remotes: `origin` (`Cyber-SecLab/umami`), `upstream` (`andreibarburas/qarib-android`)
+  - Remotes: `origin` (`Cyber-SecLab/GeoVault`), `upstream` (`andreibarburas/qarib-android`)
 
 ### Issues Discovered & Resolved
 1. **Incomplete Gradle Wrapper**: Repository contained `gradle/wrapper/gradle-wrapper.properties` (targeting `8.11.1`) but was missing `gradlew`, `gradlew.bat`, and `gradle/wrapper/gradle-wrapper.jar`. Resolved by generating the official Gradle 8.11.1 wrapper files.
