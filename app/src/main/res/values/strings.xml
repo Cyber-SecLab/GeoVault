@@ -1,45 +1,136 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Qarib</string>
-
-    <!-- Login -->
-    <string name="login_title">Connect to Nextcloud</string>
-    <string name="login_subtitle">Sign in to sync your places across devices</string>
-    <string name="login_server_url_label">Nextcloud URL</string>
-    <string name="login_server_url_placeholder">https://cloud.yourdomain.com</string>
-    <string name="login_connect_button">Connect to Nextcloud</string>
-    <string name="login_waiting_approval">Waiting for browser approval…</string>
-    <string name="login_approve_hint">Approve the connection in your browser, then return here.</string>
-    <string name="login_server_required_label">Nextcloud server required</string>
-    <string name="login_server_required_body">Qarib stores your saved places in your own Nextcloud. It requires a Nextcloud server to function.</string>
-    <string name="login_find_hosting">Find a Nextcloud hosting partner -&gt;</string>
+    <string name="app_name">GeoVault</string>
 
     <!-- Place list -->
-    <string name="places_title">Qarib</string>
+    <string name="places_title">GeoVault</string>
     <string name="places_empty_title">No places yet</string>
-    <string name="places_empty_subtitle">Tap the plus button to save your first place</string>
+    <string name="places_empty_subtitle">Tap the plus button to save your first location offline</string>
     <string name="places_count_format">%1$d places</string>
     <string name="places_empty_filtered_title">No places match</string>
     <string name="places_empty_filtered_subtitle">Try adjusting your search or filters</string>
-    <string name="places_search_add_new">Search "%1$s" to add it as a new place</string>
-    <string name="places_search_placeholder">Search places</string>
+    <string name="places_search_add_new">Add \"%1$s\" as a new place</string>
+    <string name="places_search_placeholder">Search places, countries, notes…</string>
     <string name="places_search_clear">Clear search</string>
     <string name="places_more_filters">More filters</string>
     <string name="places_show_visited">Show visited places</string>
     <string name="places_visited_section_label">VISITED</string>
 
-    <!-- Add place -->
+    <!-- Add & Edit place -->
     <string name="add_place_title">Add a place</string>
-    <string name="add_place_search_label">Place name</string>
-    <string name="add_place_search_placeholder">Search for a place</string>
-    <string name="add_place_search_button">Search</string>
-    <string name="add_place_searching">Searching…</string>
-    <string name="add_place_no_results">No results found</string>
     <string name="add_place_category_label">Category</string>
     <string name="add_place_note_label">Note</string>
-    <string name="add_place_note_placeholder">Why did you save this?</string>
+    <string name="add_place_note_placeholder">Why did you save this location?</string>
     <string name="add_place_save_button">Save place</string>
     <string name="add_place_saved">Place saved</string>
+    <string name="edit_place_title">Edit place</string>
+    <string name="edit_place_name_label">Name</string>
+    <string name="edit_place_save_button">Save changes</string>
+    <string name="place_latitude_label">Latitude (WGS-84)</string>
+    <string name="place_longitude_label">Longitude (WGS-84)</string>
+    <string name="place_coordinate_error">Enter valid coordinates (Latitude -90 to 90, Longitude -180 to 180)</string>
+    <string name="place_address_label">Address (optional)</string>
+    <string name="place_city_label">City (optional)</string>
+    <string name="place_country_label">Country / Region (optional)</string>
+    <string name="place_altitude_label">Altitude in meters (optional)</string>
+    <string name="place_crs_label">Coordinate System</string>
+    <string name="place_tags_label">Tags (comma-separated)</string>
+    <string name="place_tags_hint">e.g. travel, coffee, work</string>
+    <string name="place_privacy_label">Privacy Level</string>
+    <string name="privacy_public">Public</string>
+    <string name="privacy_normal">Normal</string>
+    <string name="privacy_private">Private</string>
+    <string name="privacy_sensitive">Sensitive</string>
+    <string name="duplicate_warning_format">Nearby place already saved: %1$s (%2$d m away)</string>
+
+    <!-- One-tap GPS capture -->
+    <string name="gps_quick_save_title">Save Current GPS Location</string>
+    <string name="gps_quick_save_subtitle">100% offline · captures fresh coordinates, accuracy &amp; altitude</string>
+    <string name="gps_capturing_title">Acquiring GPS fix…</string>
+    <string name="gps_capturing_subtitle">Waiting for a fresh satellite fix (no stale cache)</string>
+    <string name="gps_saved_title">Saved: %1$s</string>
+    <string name="gps_default_place_prefix">GPS Point</string>
+    <string name="gps_permission_needed">Location permission is required to capture GPS coordinates</string>
+    <string name="gps_disabled_error">Location services / GPS are turned off</string>
+    <string name="gps_timeout_error">Could not get a fresh GPS fix in time; try outdoors</string>
+
+    <!-- Batch selection -->
+    <string name="batch_selected_count">%1$d selected</string>
+    <string name="batch_select_all">Select all</string>
+    <string name="batch_export">Export selected</string>
+    <string name="batch_add_tag">Add tag to selected</string>
+    <string name="batch_delete">Delete selected</string>
+    <string name="batch_delete_confirm_title">Delete %1$d selected places?</string>
+
+    <!-- Data Import & Export -->
+    <string name="exchange_title">Import &amp; Export</string>
+    <string name="settings_exchange_subtitle">Bidirectional CSV, KML, GPX, and JSON</string>
+    <string name="settings_open_button">Open</string>
+    <string name="exchange_export_section">Export Places</string>
+    <string name="exchange_batch_scope">Exporting %1$d selected places</string>
+    <string name="exchange_filter_category">Filter by category</string>
+    <string name="exchange_all_categories">All</string>
+    <string name="exchange_include_sensitive">Include private &amp; sensitive places</string>
+    <string name="exchange_include_sensitive_subtitle">Excluded by default to protect sensitive locations</string>
+    <string name="exchange_export_button">Export %1$d places as %2$s</string>
+    <string name="exchange_export_success">Exported %1$d places to %2$s</string>
+    <string name="exchange_notice_csv">CSV: Compatible with Google My Maps and spreadsheets. Photos and visit history are not included in CSV.</string>
+    <string name="exchange_notice_kml">KML: Grouped by category for Google My Maps &amp; Google Earth. Photos and visit history are not included in KML.</string>
+    <string name="exchange_notice_gpx">GPX 1.1: Standard waypoint format for GPS &amp; navigation apps. Privacy level, photos, and visit history are not included in GPX.</string>
+    <string name="exchange_notice_json">JSON: Full GeoVault metadata &amp; tags export. Use Backup &amp; Restore to include photo files.</string>
+    <string name="exchange_import_section">Import Places</string>
+    <string name="exchange_import_description">Import from CSV, KML, GPX, or JSON. You will review parsed records and duplicate matches before any data is written.</string>
+    <string name="exchange_import_choose_file">Choose file to preview…</string>
+    <string name="exchange_import_preview_title">Confirm %1$s Import</string>
+    <string name="exchange_import_preview_summary">File: %1$s\nParsed: %2$d · New: %3$d · Duplicates: %4$d</string>
+    <string name="exchange_import_invalid_rows">Skipped %1$d rows with invalid coordinates.</string>
+    <string name="exchange_conflict_prompt">How should duplicate places be handled?</string>
+    <string name="exchange_conflict_skip">Skip duplicates (keep existing unchanged)</string>
+    <string name="exchange_conflict_keep_both">Keep both (import as new copy)</string>
+    <string name="exchange_conflict_overwrite">Overwrite matching existing places</string>
+    <string name="exchange_import_confirm">Confirm Import</string>
+    <string name="exchange_import_result">Import complete: %1$d added, %2$d updated, %3$d skipped</string>
+
+    <!-- External Map Adapter -->
+    <string name="map_chooser_title">Open in External Map</string>
+    <string name="map_provider_google">Google Maps</string>
+    <string name="map_provider_amap">Amap (高德地图)</string>
+    <string name="map_provider_other">Other Map Apps (geo:)</string>
+
+    <!-- Backup & Restore -->
+    <string name="backup_title">Backup &amp; Restore</string>
+    <string name="settings_backup_subtitle">Full local &amp; encrypted backup including photos</string>
+    <string name="backup_create_section">Create Full Backup</string>
+    <string name="backup_last_at">Last backup: %1$s</string>
+    <string name="backup_never">No local backup created yet</string>
+    <string name="backup_include_photos">Include photos &amp; attachments</string>
+    <string name="backup_include_photos_subtitle">Bundles all place photos and visit photos into the archive</string>
+    <string name="backup_encrypt_toggle">Encrypt backup (AES-256-GCM)</string>
+    <string name="backup_encrypt_subtitle">Protects coordinates and photos with a password</string>
+    <string name="backup_password_label">Backup password</string>
+    <string name="backup_password_confirm_label">Confirm password</string>
+    <string name="backup_password_hint">Use at least 6 characters. If lost, encrypted backups cannot be recovered.</string>
+    <string name="backup_create_button">Create Backup Archive</string>
+    <string name="backup_created_success">Backup saved: %1$d places, %2$d visits, %3$d photos</string>
+    <string name="backup_restore_section">Restore from Backup</string>
+    <string name="backup_restore_description">Restore a .geovault or .geovault.enc archive across devices. Places, visits, categories, tags, and photos will be restored safely.</string>
+    <string name="backup_restore_button">Select Backup File…</string>
+    <string name="backup_unlock_title">Unlock Encrypted Backup</string>
+    <string name="backup_unlock_subtitle">Enter the password used when this backup was created.</string>
+    <string name="backup_confirm_restore_title">Confirm Backup Restore</string>
+    <string name="backup_confirm_restore_summary">Backup date: %1$s\nPlaces: %2$d · Visits: %3$d · Photos: %4$d\nCategories: %5$d · Tags: %6$d\n\nExisting records with different UUIDs will be preserved.</string>
+    <string name="backup_confirm_restore_action">Restore Now</string>
+    <string name="backup_restored_success">Restored: %1$d places, %2$d visits, %3$d photos</string>
+
+    <!-- Categories & Tags management -->
+    <string name="taxonomy_title">Categories &amp; Tags</string>
+    <string name="taxonomy_categories_section">Categories</string>
+    <string name="taxonomy_new_category_hint">New custom category name</string>
+    <string name="taxonomy_builtin_badge">Built-in</string>
+    <string name="taxonomy_tags_section">Tags</string>
+    <string name="taxonomy_new_tag_hint">New tag name</string>
+    <string name="taxonomy_add_button">Add</string>
+    <string name="taxonomy_no_tags">No tags yet. Add tags here or when saving a place.</string>
 
     <!-- Photo picker -->
     <string name="photo_picker_label">Photo</string>
@@ -48,14 +139,8 @@
     <string name="photo_picker_gallery">Gallery</string>
     <string name="photo_picker_camera">Camera</string>
 
-    <!-- Edit place -->
-    <string name="edit_place_title">Edit place</string>
-    <string name="edit_place_name_label">Name</string>
-    <string name="edit_place_location_label">Location</string>
-    <string name="edit_place_save_button">Save changes</string>
-
     <!-- Place detail -->
-    <string name="place_detail_open_maps">Open in Maps</string>
+    <string name="place_detail_open_maps">Open in External Maps</string>
     <string name="place_detail_delete">Delete place</string>
     <string name="place_detail_delete_confirm_title">Delete this place?</string>
     <string name="place_detail_delete_confirm_body">This cannot be undone.</string>
@@ -64,9 +149,18 @@
     <string name="place_detail_edit">Edit place</string>
     <string name="place_detail_mark_visited">Mark visited</string>
     <string name="place_detail_mark_not_visited">Mark not visited</string>
-    <string name="place_detail_mute">Mute notifications</string>
-    <string name="place_detail_unmute">Unmute notifications</string>
     <string name="place_detail_added_on">Added %1$s</string>
+    <string name="place_detail_visits_title">Visit history</string>
+    <string name="place_detail_add_visit">Log a visit</string>
+    <string name="visit_edit_title">Edit visit</string>
+    <string name="place_detail_no_visits">No visits logged yet.</string>
+    <string name="visit_delete_confirm_title">Delete visit?</string>
+    <string name="visit_delete_confirm_body">This visit and its photos will be permanently removed.</string>
+    <string name="visit_date_label">Date visited</string>
+    <string name="visit_note_label">Notes (optional)</string>
+    <string name="visit_add_photo">Add photo</string>
+    <string name="dialog_save">Save</string>
+    <string name="dialog_cancel">Cancel</string>
 
     <!-- Categories -->
     <string name="category_restaurant">Restaurant</string>
@@ -82,28 +176,10 @@
     <!-- Settings -->
     <string name="settings_title">Settings</string>
 
-    <!-- Account section -->
-    <string name="settings_section_account">Account</string>
-    <string name="settings_connected_to">Connected to</string>
-    <string name="settings_qarib_folder">Qarib folder</string>
-    <string name="settings_qarib_folder_hint">Folder name on Nextcloud</string>
-    <string name="place_detail_visits_title">Visit history</string>
-    <string name="place_detail_add_visit">Log a visit</string>
-    <string name="visit_edit_title">Edit visit</string>
-    <string name="place_detail_no_visits">No visits logged yet.</string>
-    <string name="visit_delete_confirm_title">Delete visit?</string>
-    <string name="visit_delete_confirm_body">This visit and its photos will be permanently removed.</string>
-    <string name="visit_date_label">Date visited</string>
-    <string name="visit_note_label">Notes (optional)</string>
-    <string name="visit_add_photo">Add photo</string>
-    <string name="dialog_save">Save</string>
-    <string name="dialog_cancel">Cancel</string>
-    <string name="settings_sign_out">Sign out</string>
-
     <!-- Security section -->
     <string name="settings_section_security">Security</string>
     <string name="settings_app_lock_title">App lock</string>
-    <string name="settings_app_lock_subtitle">Require biometrics when opening Qarib</string>
+    <string name="settings_app_lock_subtitle">Require biometrics or device credential when opening GeoVault</string>
 
     <!-- Display section -->
     <string name="settings_section_display">Display</string>
@@ -121,84 +197,28 @@
 
     <!-- Data section -->
     <string name="settings_section_data">Data</string>
-    <string name="settings_sync_now">Sync now</string>
-    <string name="settings_sync_syncing">Syncing…</string>
-    <string name="settings_sync_last">Last synced %1$s</string>
-    <string name="settings_sync_never">Not synced yet</string>
-
-    <!-- Support section -->
-    <string name="settings_section_support">Support</string>
-    <string name="settings_buy_me_a_coffee">Buy me a coffee</string>
-    <string name="settings_buy_me_a_coffee_subtitle">If Qarib saves you time, a small tip means a lot</string>
-    <string name="settings_more_by_barburas">More by andrei BARBURAS</string>
-    <string name="settings_more_by_barburas_subtitle">See what else I\'m building at barburas.com</string>
-    <string name="settings_privacy_policy">Privacy Policy</string>
-    <string name="settings_privacy_policy_subtitle">How Qarib handles your data</string>
-    <string name="settings_view_on_github">View on GitHub</string>
-    <string name="settings_view_on_github_subtitle">Feedback, feature requests and source code</string>
-    <string name="settings_reddit">Join r/BarburasLab</string>
-    <string name="settings_reddit_subtitle">Discuss Qarib and my other apps on Reddit</string>
-    <string name="settings_footer">Qarib 1.4.0 · by andrei BARBURAS</string>
-
-    <!-- App lock screen -->
-    <string name="applock_touch_to_unlock_hint">Touch the sensor to unlock</string>
-    <string name="applock_touch_to_unlock_action">Touch to unlock</string>
-    <string name="applock_unlock_action">Unlock</string>
-
-    <!-- Permissions screen -->
-    <string name="permissions_title">A few permissions needed</string>
-    <string name="permissions_subtitle">Qarib needs location access to notify you when you\'re near a saved place, and notification access to show those alerts. Your data stays on your device and your Nextcloud — never anywhere else.</string>
-    <string name="permission_location_title">Location</string>
-    <string name="permission_location_rationale">Needed to detect when you\'re near a saved place.</string>
-    <string name="permission_background_location_title">Background location</string>
-    <string name="permission_background_location_rationale">Tap Grant again after location is allowed to enable \"Allow all the time\" so Qarib can notify you with the app closed.</string>
-    <string name="permission_notifications_title">Notifications</string>
-    <string name="permission_notifications_rationale">Used to alert you when you arrive near a saved place.</string>
-    <string name="permissions_grant_button">Grant permissions</string>
-    <string name="permissions_open_settings">Permissions not showing? Open app settings -&gt;</string>
-    <string name="permissions_all_set">All set — continue</string>
-    <string name="permissions_optional_badge">Optional</string>
-
-    <!-- Geofence notifications -->
-    <string name="notification_channel_geofence_name">Nearby places</string>
-    <string name="notification_channel_geofence_description">Alerts when you\'re near a place you saved in Qarib</string>
-    <string name="notification_nearby_title">%1$s is nearby</string>
-    <string name="notification_nearby_body">%1$s: %2$s</string>
-    <string name="notification_action_directions">Directions to %1$s</string>
-    <string name="notification_action_snooze_1_hour">Snooze for 1 hour</string>
-    <string name="notification_action_snooze_until_exit">Snooze until next time</string>
-
-    <!-- Geofence radius setting -->
-    <string name="settings_section_notifications">Notifications</string>
-    <string name="settings_geofence_radius_label">Notify me within</string>
-    <string name="settings_geofence_radius_100">100 m</string>
-    <string name="settings_geofence_radius_250">250 m</string>
-    <string name="settings_geofence_radius_500">500 m</string>
-    <string name="settings_geofence_radius_1000">1 km</string>
-    <string name="settings_geofence_radius_2000">2 km</string>
-    <string name="settings_geofence_radius_5000">5 km</string>
-    <string name="settings_active_geofences">%1$d place(s) have active location notifications</string>
-
-    <!-- Per-place notification radius -->
-    <string name="edit_place_radius_label">Notify me within</string>
-    <string name="edit_place_radius_default">Default (%1$s)</string>
-
-    <!-- Import -->
     <string name="settings_import_gpx">Import from GPX</string>
-    <string name="settings_import_gpx_subtitle">Add saved places from a GPX file</string>
+    <string name="settings_import_gpx_subtitle">Add saved places from a local GPX file</string>
     <string name="settings_import_button">Import</string>
     <string name="import_success">Imported %1$d places</string>
     <string name="import_error">Could not read GPX file: %1$s</string>
     <string name="import_no_waypoints">No waypoints found in this file</string>
 
-    <!-- Bottom navigation -->
-    <string name="nav_map">Map</string>
-    <string name="nav_list">List</string>
+    <!-- About section -->
+    <string name="settings_section_about">About</string>
+    <string name="settings_about_title">GeoVault %1$s</string>
+    <string name="settings_about_subtitle">Local-first, map-independent personal geolocation vault</string>
+    <string name="settings_about_license">Licensed under GPL-3.0-or-later. Based on Qarib (Copyright © 2024 BARBURAS).</string>
+    <string name="settings_footer">GeoVault %1$s · Local-First · Open Data · GPL-3.0</string>
 
-    <!-- Navigation -->
+    <!-- App lock screen -->
+    <string name="applock_prompt_subtitle">Verify your identity to unlock GeoVault</string>
+    <string name="applock_touch_to_unlock_hint">Authenticate to open your vault</string>
+    <string name="applock_touch_to_unlock_action">Tap to unlock</string>
+    <string name="applock_unlock_action">Unlock</string>
+
+    <!-- Navigation & Generic -->
     <string name="nav_settings">Settings</string>
-
-    <!-- Generic -->
     <string name="generic_loading">Loading…</string>
     <string name="generic_error">Something went wrong</string>
     <string name="generic_retry">Retry</string>

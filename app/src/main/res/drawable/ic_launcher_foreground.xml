@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Vault shield outline -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#E6F4F1"
+        android:strokeWidth="3.5"
+        android:strokeLineJoin="round"
+        android:pathData="M54,22 L78,31 L78,53 C78,68 67.5,80.5 54,86 C40.5,80.5 30,68 30,53 L30,31 Z" />
+    <!-- Location pin inside the vault -->
+    <path
+        android:fillColor="#4FD1C5"
+        android:pathData="M54,35 C46.8,35 41,40.8 41,48 C41,57.5 54,72 54,72 C54,72 67,57.5 67,48 C67,40.8 61.2,35 54,35 Z" />
+    <!-- Inner dot -->
+    <path
+        android:fillColor="#13383A"
+        android:pathData="M54,43.5 A4.5,4.5 0 1,0 54,52.5 A4.5,4.5 0 1,0 54,43.5 Z" />
+</vector>

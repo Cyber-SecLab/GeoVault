@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.1.0] - 2026-12-18 (GeoVault MVP — Phases 1–4)
+
+### Added
+- **Offline One-Tap GPS Capture** via standard Android `LocationManager` (freshness check, accuracy, altitude, timestamp).
+- **Room Database v7 (`MIGRATION_6_7`)**: extended `places` with altitude, accuracy, CRS (`WGS-84`/`GCJ-02`/`BD-09`), original coordinates, city, source, privacy level, capture timestamp; added `categories`, `tags`, and `place_tags` tables.
+- **Share Intent Receiver** for Google Maps, Amap (auto `GCJ-02`), `geo:` URIs, and plain coordinates.
+- **Categories & Tags Management**, real-time **Haversine Duplicate Detection**, and **Batch Selection** (select all, batch tag, batch export, batch delete).
+- **Open Data Exchange**: bidirectional RFC-4180 CSV, KML 2.2 (Google My Maps `<Folder>`), GPX 1.1, and JSON v7 with preview-first conflict resolution, field-loss notices, and privacy export guard.
+- **Isolated External Map Adapter** for Google Maps, Amap / 高德地图 (CRS-aware `dev=1`/`dev=0`), and generic `geo:` chooser.
+- **Full Local & Encrypted Backup/Restore**: `.geovault` (ZIP) and `.geovault.enc` (AES-256-GCM + PBKDF2-HMAC-SHA256) archives bundling database snapshot plus all place & visit photos.
+- **Bilingual UI**: English (`values`) and Simplified Chinese (`values-zh`).
+- **Automated Unit Tests**: 24 JUnit 4 unit tests covering domain models, coordinate validation, link parsing, duplicate detection, CSV/KML/GPX/JSON codecs, external map URIs, AES-256-GCM crypto, and ZIP archive security.
+
+### Changed
+- Rebranded application from Qarib to **GeoVault** (`io.github.cyberseclab.geovault`) with custom adaptive vector icon.
+- Tightened `AndroidManifest.xml`: `usesCleartextTraffic="false"`, `allowBackup="false"`, foreground location & optional camera only.
+
+### Removed
+- Removed proprietary `com.google.android.gms:play-services-location`, geofencing receivers, `ACCESS_BACKGROUND_LOCATION`, `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS`, `INTERNET`, `osmdroid`, `okhttp`, and mandatory Nextcloud login/sync.
+
+---
+
+### Upstream History (Qarib)
+
 ## [1.4.0] - 2026-08-30
 
 🐛 Fixed:

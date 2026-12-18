@@ -1,0 +1,202 @@
+package io.github.cyberseclab.geovault.data.repository
+
+import io.github.cyberseclab.geovault.data.local.PhotoStorage
+import io.github.cyberseclab.geovault.data.local.dao.CategoryDao
+import io.github.cyberseclab.geovault.data.local.dao.PlaceDao
+import io.github.cyberseclab.geovault.data.local.dao.TagDao
+import io.github.cyberseclab.geovault.data.local.dao.VisitDao
+import io.github.cyberseclab.geovault.data.local.entity.CategoryEntity
+import io.github.cyberseclab.geovault.data.local.entity.PlaceTagCrossRef
+import io.github.cyberseclab.geovault.data.local.entity.TagEntity
+import io.github.cyberseclab.geovault.domain.model.Category
+import io.github.cyberseclab.geovault.domain.model.Place
+import io.github.cyberseclab.geovault.domain.model.Tag
+import io.github.cyberseclab.geovault.domain.model.Visit
+import io.github.cyberseclab.geovault.domain.model.deriveCountryFromAddress
+import io.github.cyberseclab.geovault.domain.model.parsePhotoPaths
+import io.github.cyberseclab.geovault.domain.model.toDomain
+import io.github.cyberseclab.geovault.domain.model.toEntity
+import io.github.cyberseclab.geovault.ui.theme.PlaceCategory
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class PlacesRepository @Inject constructor(
+    private val placeDao: PlaceDao,
+    private val visitDao: VisitDao,
+    private val categoryDao: CategoryDao,
+    private val tagDao: TagDao,
+    private val photoStorage: PhotoStorage,
+) {
+    val places: Flow<List<Place>> = combine(
+        placeDao.observeAll(),
+        tagDao.observeAllPlaceTags(),
+    ) { entities, tagRows ->
+        val tagsByPlace = tagRows.groupBy({ it.placeId }, { it.tagName })
+        entities.map { entity -> entity.toDomain(tags = tagsByPlace[entity.id].orEmpty()) }
+    }
+
+    val categories: Flow<List<Category>> = categoryDao.observeAll().map { list ->
+        list.map { it.toDomain() }
+    }
+
+    val tags: Flow<List<Tag>> = tagDao.observeAllTags().map { list ->
+        list.map { it.toDomain() }
+    }
+
+    // ── Built-in categories seeding ──────────────────────────────────────────
+
+    suspend fun ensureBuiltInCategories() {
+        val existing = categoryDao.getAll()
+        if (existing.any { it.isBuiltIn }) return
+        val defaults = PlaceCategory.entries.mapIndexed { index, cat ->
+            CategoryEntity(
+                id = "builtin_${cat.storageKey}",
+                storageKey = cat.storageKey,
+                name = cat.storageKey.replaceFirstChar { it.uppercaseChar() },
+                iconName = cat.storageKey,
+                isBuiltIn = true,
+                sortOrder = index,
+            )
+        }
+        categoryDao.insertAllIgnore(defaults)
+    }
+
+    suspend fun addCustomCategory(name: String): Category? {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return null
+        val slug = "custom_" + trimmed.lowercase().replace(Regex("[^a-z0-9\\u4e00-\\u9fa5]+"), "_") +
+            "_" + UUID.randomUUID().toString().take(6)
+        val entity = CategoryEntity(
+            storageKey = slug,
+            name = trimmed,
+            iconName = "place",
+            isBuiltIn = false,
+            sortOrder = 100,
+        )
+        categoryDao.insertIgnore(entity)
+        return entity.toDomain()
+    }
+
+    suspend fun deleteCustomCategory(categoryId: String) {
+        categoryDao.deleteCustom(categoryId)
+    }
+
+    // ── Tag management ───────────────────────────────────────────────────────
+
+    suspend fun createTag(name: String): Tag? {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return null
+        val existing = tagDao.findByNameIgnoreCase(trimmed)
+        if (existing != null) return existing.toDomain()
+        val entity = TagEntity(name = trimmed)
+        tagDao.insertTag(entity)
+        return tagDao.findByNameIgnoreCase(trimmed)?.toDomain() ?: entity.toDomain()
+    }
+
+    suspend fun deleteTag(tagId: String) {
+        tagDao.deleteTag(tagId)
+    }
+
+    suspend fun setTagsForPlace(placeId: String, tagNames: List<String>) {
+        tagDao.clearTagsForPlace(placeId)
+        val normalized = tagNames.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
+        for (name in normalized) {
+            val tag = tagDao.findByNameIgnoreCase(name) ?: run {
+                val created = TagEntity(name = name)
+                tagDao.insertTag(created)
+                tagDao.findByNameIgnoreCase(name) ?: created
+            }
+            tagDao.insertPlaceTag(PlaceTagCrossRef(placeId = placeId, tagId = tag.id))
+        }
+    }
+
+    suspend fun addTagToPlaces(placeIds: Collection<String>, tagName: String) {
+        val trimmed = tagName.trim()
+        if (trimmed.isEmpty() || placeIds.isEmpty()) return
+        val tag = tagDao.findByNameIgnoreCase(trimmed) ?: run {
+            val created = TagEntity(name = trimmed)
+            tagDao.insertTag(created)
+            tagDao.findByNameIgnoreCase(trimmed) ?: created
+        }
+        for (placeId in placeIds) {
+            tagDao.insertPlaceTag(PlaceTagCrossRef(placeId = placeId, tagId = tag.id))
+        }
+    }
+
+    // ── Visit history ─────────────────────────────────────────────────────────
+
+    fun visitsForPlace(placeId: String): Flow<List<Visit>> =
+        visitDao.observeByPlace(placeId).map { entities -> entities.map { it.toDomain() } }
+
+    suspend fun saveVisit(visit: Visit) {
+        visitDao.upsert(visit.toEntity())
+        placeDao.setVisited(visit.placeId, true, System.currentTimeMillis())
+    }
+
+    suspend fun deleteVisit(visitId: String) {
+        val entity = visitDao.getById(visitId) ?: return
+        parsePhotoPaths(entity.photoPaths).forEach { path ->
+            photoStorage.deletePhoto(path)
+        }
+        visitDao.markDeleted(visitId, System.currentTimeMillis())
+    }
+
+    suspend fun getLatestVisit(placeId: String): Visit? =
+        visitDao.getLatestByPlace(placeId)?.toDomain()
+
+    // ── Place CRUD ────────────────────────────────────────────────────────────
+
+    suspend fun savePlace(place: Place) {
+        placeDao.upsert(place.toEntity())
+        setTagsForPlace(place.id, place.tags)
+    }
+
+    suspend fun updatePlace(place: Place) {
+        placeDao.update(place.copy(updatedAt = System.currentTimeMillis()).toEntity())
+        setTagsForPlace(place.id, place.tags)
+    }
+
+    suspend fun setVisited(id: String, visited: Boolean) {
+        placeDao.setVisited(id, visited, System.currentTimeMillis())
+    }
+
+    suspend fun backfillCountries() {
+        val toUpdate = placeDao.getPlacesWithEmptyCountry()
+        for (entity in toUpdate) {
+            val country = deriveCountryFromAddress(entity.address)
+            if (country.isNotEmpty()) {
+                placeDao.setCountry(entity.id, country)
+            }
+        }
+    }
+
+    suspend fun deletePlace(id: String) {
+        val entity = placeDao.getById(id)
+        if (entity != null && entity.photoPath.isNotEmpty()) {
+            photoStorage.deletePhoto(entity.photoPath)
+        }
+        placeDao.markDeleted(id, System.currentTimeMillis())
+    }
+
+    suspend fun deletePlaces(ids: Collection<String>) {
+        for (id in ids) {
+            deletePlace(id)
+        }
+    }
+
+    suspend fun importPlaces(places: List<Place>): Int {
+        if (places.isEmpty()) return 0
+        placeDao.upsertAll(places.map { it.toEntity() })
+        for (place in places) {
+            if (place.tags.isNotEmpty()) {
+                setTagsForPlace(place.id, place.tags)
+            }
+        }
+        return places.size
+    }
+}

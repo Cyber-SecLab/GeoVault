@@ -1,121 +1,66 @@
-# Qarib
+# GeoVault
 
-**A "want to visit" places app with Nextcloud sync and geofence notifications.**
+**GeoVault** is a **local-first, open-data, open-source, map-independent, privacy-first** personal geolocation database manager for Android.
 
-![GitHub Release](https://img.shields.io/github/v/release/andreibarburas/qarib-android?style=flat&link=https://github.com/andreibarburas/qarib-android/releases)
-![GitHub last commit](https://img.shields.io/github/last-commit/andreibarburas/qarib-android)
-![GitHub Issues](https://img.shields.io/github/issues/andreibarburas/qarib-android?link=https://github.com/andreibarburas/qarib-android/issues)
-
-[![Get it on Google Play](https://img.shields.io/badge/Google%20Play-Download-brightgreen?logo=google-play&logoColor=white)](https://play.google.com/store/apps/details?id=com.brbrs.qarib)
-[![F-Droid](https://img.shields.io/badge/F--Droid-self--hosted%20repo-blue?logo=f-droid)](https://android.barburas.com/repo)
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-purple.svg)](LICENSE)
-
-![GitHub Sponsors](https://img.shields.io/github/sponsors/andreibarburas?link=https://github.com/sponsors/andreibarburas)
-
-Qarib (قريب — Arabic for "nearby") is a free, open-source Android app for saving places you want to visit and getting notified when you're close to one. No cloud account required to use it locally; optionally sync your places to Nextcloud via WebDAV.
+GeoVault helps you capture, organize, tag, search, back up, and migrate your personal geolocation records over the long term. External map apps (**Google Maps**, **Amap / 高德地图**, OsmAnd, Organic Maps, etc.) handle map display and navigation via standard `geo:` URIs, Android `Intent`s, or exported KML/CSV files (e.g. Google My Maps).
 
 ---
 
-## Screenshots
+## Features (v0.1.0 MVP)
 
-<p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01.png" width="180"/>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02.png" width="180"/>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03.png" width="180"/>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04.png" width="180"/>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05.png" width="180"/>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06.png" width="180"/>
-</p>
+### Offline Location Capture
+- **One-Tap Offline GPS Capture**: Uses standard Android `LocationManager` (zero Google Play Services), enforces fix freshness (`<= 60s`), and records coordinates (WGS-84), timestamp, horizontal accuracy, and altitude.
+- **Offline Manual Entry**: Add or edit places with latitude/longitude validation, altitude, CRS (`WGS-84`, `GCJ-02`, `BD-09` with original coordinate preservation), country, city, address, category, tags, privacy level, notes, and photos.
+- **Share Link Receiver**: Share locations from Google Maps, Amap (auto-detected `GCJ-02`), or `geo:` links directly into GeoVault.
 
----
+### Personal Geolocation Database
+- **Room / SQLite v7** with explicit non-destructive migrations (`MIGRATION_1_2` through `MIGRATION_6_7`) and exported schemas.
+- **Organization**: Built-in + custom categories, normalized tags, keyword search (name, country, city, address, notes, tags), multi-filter, visit history with photos, Haversine duplicate detection, and long-press multi-select batch operations (batch tag, batch export, batch delete).
 
-## Features
+### Open Data Exchange
+- **Bidirectional CSV, KML 2.2, GPX 1.1, and JSON v7** import & export.
+- **Google My Maps Ready**: KML exports grouped by category `<Folder>` and UTF-8 BOM CSV exports.
+- **Safe Import & Privacy Guard**: Preview-first import with duplicate detection and explicit conflict resolution (`Skip` / `Keep Both` / `Overwrite`), format field-loss notices, and automatic exclusion of `private`/`sensitive` places on export unless explicitly opted in.
 
-- **Save places** with name, category, photo, and a personal note
-- **Search** via OpenStreetMap / Nominatim — no Google API key required
-- **Map view** using osmdroid (OpenStreetMap tiles)
-- **List view** sorted by country, with fast-scroll index
-- **Geofence notifications** — get notified when you enter the radius of a saved place
-- **Configurable radius** — 100 m, 250 m, 500 m, 1 km, 2 km, 5 km
-- **Nextcloud sync** — places stored as JSON in your Nextcloud via WebDAV (Login Flow v2)
-- **GPX import** — import saved places from a GPX file
-- **Directions** — handed off to whichever maps app you prefer
-- **Biometric app lock**
-- **Dark and light theme**, in-app text size control
-- **Privacy-first** — location processing is entirely on-device
+### Isolated External Map Adapter
+- Launch **Google Maps**, **Amap (高德地图)** (CRS-aware `dev=1` for WGS-84, `dev=0` for GCJ-02), or any installed `geo:` map app with automatic web fallback.
+
+### Full Local & Encrypted Backup (Including Photos)
+- Versioned `.geovault` (ZIP) / `.geovault.enc` (**AES-256-GCM** + PBKDF2-HMAC-SHA256 210,000 iterations) archives containing `manifest.json`, full database snapshot (`data.json`), and **all place photos & visit photos** for seamless cross-device migration.
+- Optional **Biometric / Device Credential App Lock** (separate from backup encryption).
 
 ---
 
-## A note on place names and territories
+## Security & Privacy Summary
 
-Qarib does not decide how places, countries, or territories are named. It displays addresses and details as returned by the data source it queries (Nominatim / OpenStreetMap). Any naming of disputed or contested territories reflects that source, not a position taken by the app or its developer.
-
----
-
-## Tech stack
-
-- Kotlin + Jetpack Compose
-- Material3
-- Room (offline-first, local source of truth)
-- Hilt
-- OkHttp
-- osmdroid (OpenStreetMap)
-- Google GeofencingClient
-- Nextcloud WebDAV + Login Flow v2
+- **Zero network permissions** (`INTERNET` is not requested).
+- **Zero background tracking** (`ACCESS_BACKGROUND_LOCATION` is not requested).
+- **Zero proprietary SDKs** (`play-services-location` removed; no ads, analytics, or telemetry).
+- `android:usesCleartextTraffic="false"` and `android:allowBackup="false"`.
+- XXE-hardened XML parsers (KML/GPX) and Zip-Slip path validation on backup restore.
 
 ---
 
-## Build
+## Upstream Attribution
 
-1. Clone the repo
-2. Open in Android Studio
-3. Build and run on a device or emulator running Android 9+
-
-No API keys required.
+GeoVault is a secondary development (fork) based on [**Qarib**](https://github.com/andreibarburas/qarib-android) (`Copyright (C) 2024 BARBURAS`, licensed under `GPL-3.0-or-later`).
 
 ---
 
-## About Author
+## Build & Test
 
-Hi, I'm [Andrei Barburas](https://barburas.com). By day, I work at the intersection of information management, intelligence gathering, and human cyber risk; designing systems that make sense of complexity and surface what usually stays unseen, drawing on a background in counter-terrorism research and the behavioral patterns behind radicalization and digital vulnerability. I also lecture in Ethics, Communication Management, and Cross-Cultural Management, and write and teach courses on psychology, culture, and critical thinking.
+Requirements: JDK 17, Android SDK (`compileSdk = 36`, `minSdk = 28`).
 
-This corner of GitHub is the other side of that same instinct. I build a small collection of free, open-source tools for people who self-host: a suite of [Android Apps](https://github.com/stars/andreibarburas/lists/android-apps) designed around Nextcloud and selfhosters, along with [Home Assistant Apps](https://github.com/andreibarburas/hassio-apps) and a handful of [Wordpress Plugins](https://github.com/andreibarburas/lists/wordpress-plugins).
+```bash
+./gradlew assembleDebug testDebugUnitTest
+```
 
-I started making these because I wanted something the existing options didn't offer; small, focused tools that fit my own self-hosted setup instead of forcing me to compromise. No ads, no tracking, GPLv3 licensed where applicable, and built to work with the tools people already run at home.
+Output APK: `app/build/outputs/apk/debug/app-debug.apk`
 
-## AI Usage
-
-I'm open about the fact that I use AI throughout development. It genuinely helps me move faster and build things I wouldn't otherwise have time for as one person. But AI doesn't replace the actual work; I still spend the evenings figuring out what something should actually do, testing it against real setups and edge cases, and tracking down the inevitable weird bugs. AI is a tool I use, not a shortcut around the thinking.
-
-## Support
-
-If my work saves you time, a small tip means a lot:
-
-- ⭐ **Donate via Bunq (my bank):** [bunq.me/barburasdonations](https://bunq.me/barburasdonations?description=Donation%20from%20Github)
-- 🐈‍⬛ **GitHub Sponsors:** [github.com/sponsors/andreibarburas](https://github.com/sponsors/andreibarburas)
-- ☕ **Buy me a coffee:** [buymeacoffee.com/barburas](https://buymeacoffee.com/barburas)
-- 🌐 **Website:** [barburas.com](https://barburas.com)
-- 🐛 **Issues & feature requests:** [open an issue](/issues)
-
-## Links
-
-- [Play Store](https://play.google.com/store/apps/dev?id=6842866278906089090) [![Google Play Store](https://img.shields.io/badge/Google_Play-414141?logo=google-play&logoColor=white)](https://play.google.com/store/apps/dev?id=6842866278906089090)
-- [F-Droid Self-Hosted Repo](https://android.barburas.com/repo) [![F-Droid](https://img.shields.io/badge/F--Droid-self--hosted%20repo-blue?logo=f-droid)](https://android.barburas.com/repo)
-- [r/BarburasLab](https://reddit.com/r/barburaslab) ![Subreddit subscribers](https://img.shields.io/reddit/subreddit-subscribers/BarburasLab?style=flat&logo=reddit&link=https://reddit.com/barburaslab)
-- [Privacy Policy](https://barburas.com/privacy-policy/) [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-purple.svg)](LICENSE)
-
-## Other work on Github
-
-- [Android Apps](https://github.com/stars/andreibarburas/lists/android-apps)
-- [Home Assistant Apps](https://github.com/andreibarburas/hassio-apps)
-- [Wordpress Plugins](https://github.com/stars/andreibarburas/lists/wordpress-plugins)
+---
 
 ## License
 
-All my work is licensed under the [GNU General Public License v3.0](LICENSE).
+This program is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License** as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
 
-You are free to use, study, modify, and redistribute this software, provided that any distributed modifications are also licensed under GPL v3 and the source code remains available.
-
----
-
-*by [andrei BARBURAS](https://barburas.com)*
+See [LICENSE](LICENSE) for details. Original copyright: `Copyright (C) 2024 BARBURAS`.

@@ -7,15 +7,15 @@ plugins {
 }
 
 android {
-    namespace = "com.brbrs.qarib"
+    namespace = "io.github.cyberseclab.geovault"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.brbrs.qarib"
+        applicationId = "io.github.cyberseclab.geovault"
         minSdk = 28
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.4.0"
+        versionCode = 1
+        versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -41,6 +41,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
@@ -91,24 +92,16 @@ dependencies {
     // DataStore
     implementation("androidx.datastore:datastore-preferences:1.1.4")
 
-    // Networking - plain OkHttp + org.json only
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-
-    // Coil for images
+    // Coil for local place/visit photos
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
 
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
-    // osmdroid for map view
-    implementation("org.osmdroid:osmdroid-android:6.1.18")
-
-    // Geofencing
-    implementation("com.google.android.gms:play-services-location:21.3.0")
-
     // Testing
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
 }
