@@ -3,10 +3,12 @@ package io.github.cyberseclab.geovault.data.backup
 import io.github.cyberseclab.geovault.BuildConfig
 import io.github.cyberseclab.geovault.data.local.PhotoStorage
 import io.github.cyberseclab.geovault.data.local.dao.CategoryDao
+import io.github.cyberseclab.geovault.data.local.dao.FolderDao
 import io.github.cyberseclab.geovault.data.local.dao.PlaceDao
 import io.github.cyberseclab.geovault.data.local.dao.TagDao
 import io.github.cyberseclab.geovault.data.local.dao.VisitDao
 import io.github.cyberseclab.geovault.data.local.entity.CategoryEntity
+import io.github.cyberseclab.geovault.data.local.entity.FolderEntity
 import io.github.cyberseclab.geovault.data.local.entity.PlaceEntity
 import io.github.cyberseclab.geovault.data.local.entity.PlaceTagCrossRef
 import io.github.cyberseclab.geovault.data.local.entity.TagEntity
@@ -31,7 +33,7 @@ import javax.inject.Singleton
 data class BackupManifest(
     val backupFormatVersion: Int = CURRENT_BACKUP_FORMAT_VERSION,
     val appVersion: String = BuildConfig.VERSION_NAME,
-    val schemaVersion: Int = 7,
+    val schemaVersion: Int = 8,
     val createdAt: Long = System.currentTimeMillis(),
     val encrypted: Boolean = false,
     val includePhotos: Boolean = true,
@@ -175,6 +177,7 @@ class BackupManager @Inject constructor(
     private val visitDao: VisitDao,
     private val categoryDao: CategoryDao,
     private val tagDao: TagDao,
+    private val folderDao: FolderDao,
     private val photoStorage: PhotoStorage,
 ) {
     /**
@@ -190,6 +193,7 @@ class BackupManager @Inject constructor(
         val visits = visitDao.getAllIncludingDeleted().filter { !it.deleted }
         val categories = categoryDao.getAll()
         val tags = tagDao.getAllTags()
+        val folders = folderDao.getAll()
 
         val photosMap = mutableMapOf<String, ByteArray>()
         val placePhotoEntryById = mutableMapOf<String, String>()
@@ -235,6 +239,7 @@ class BackupManager @Inject constructor(
             visits = visits,
             categories = categories,
             tags = tags,
+            folders = folders,
             tagsByPlaceId = tagsByPlaceId,
             placePhotoEntryById = placePhotoEntryById,
             visitPhotoEntriesById = visitPhotoEntriesById,
@@ -317,6 +322,22 @@ class BackupManager @Inject constructor(
             categoriesRestored++
         }
 
+        // 1b. Restore folders
+        val folderArray = root.optJSONArray("folders") ?: JSONArray()
+        for (i in 0 until folderArray.length()) {
+            val obj = folderArray.getJSONObject(i)
+            folderDao.insertIgnore(
+                FolderEntity(
+                    id = obj.getString("id"),
+                    name = obj.getString("name"),
+                    description = obj.optString("description", ""),
+                    sortOrder = obj.optInt("sortOrder", 0),
+                    createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
+                    updatedAt = obj.optLong("updatedAt", System.currentTimeMillis()),
+                )
+            )
+        }
+
         // 2. Restore tags
         var tagsRestored = 0
         val tagArray = root.optJSONArray("tags") ?: JSONArray()
@@ -379,6 +400,7 @@ class BackupManager @Inject constructor(
                     source = obj.optString("source", "manual"),
                     privacyLevel = obj.optString("privacyLevel", "normal"),
                     capturedAt = obj.optNullableLong("capturedAt"),
+                    folderId = if (obj.has("folderId") && !obj.isNull("folderId")) obj.optString("folderId").takeIf { it.isNotBlank() } else null,
                     createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
                     updatedAt = obj.optLong("updatedAt", System.currentTimeMillis()),
                     deleted = false,
@@ -459,12 +481,27 @@ class BackupManager @Inject constructor(
         visits: List<VisitEntity>,
         categories: List<CategoryEntity>,
         tags: List<TagEntity>,
+        folders: List<FolderEntity>,
         tagsByPlaceId: Map<String, List<String>>,
         placePhotoEntryById: Map<String, String>,
         visitPhotoEntriesById: Map<String, List<String>>,
     ): String {
         val root = JSONObject()
-        root.put("schemaVersion", 7)
+        root.put("schemaVersion", 8)
+
+        val foldersArr = JSONArray()
+        folders.forEach { f ->
+            foldersArr.put(
+                JSONObject()
+                    .put("id", f.id)
+                    .put("name", f.name)
+                    .put("description", f.description)
+                    .put("sortOrder", f.sortOrder)
+                    .put("createdAt", f.createdAt)
+                    .put("updatedAt", f.updatedAt)
+            )
+        }
+        root.put("folders", foldersArr)
 
         val catsArr = JSONArray()
         categories.forEach { c ->
@@ -514,6 +551,7 @@ class BackupManager @Inject constructor(
                 .put("source", p.source)
                 .put("privacyLevel", p.privacyLevel)
                 .put("capturedAt", p.capturedAt ?: JSONObject.NULL)
+                .put("folderId", p.folderId ?: JSONObject.NULL)
                 .put("createdAt", p.createdAt)
                 .put("updatedAt", p.updatedAt)
 

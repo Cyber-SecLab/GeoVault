@@ -74,6 +74,12 @@ interface PlaceDao {
     @Query("UPDATE places SET deleted = 1, updatedAt = :timestamp WHERE id = :id")
     suspend fun markDeleted(id: String, timestamp: Long)
 
+    @Query("UPDATE places SET folderId = :folderId, updatedAt = :timestamp WHERE id IN (:placeIds)")
+    suspend fun setFolderForPlaces(placeIds: List<String>, folderId: String?, timestamp: Long)
+
+    @Query("UPDATE places SET folderId = NULL, updatedAt = :timestamp WHERE folderId = :folderId")
+    suspend fun clearFolderReference(folderId: String, timestamp: Long)
+
     @Query("DELETE FROM places WHERE id = :id")
     suspend fun hardDelete(id: String)
 

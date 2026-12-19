@@ -2,13 +2,16 @@ package io.github.cyberseclab.geovault.data.repository
 
 import io.github.cyberseclab.geovault.data.local.PhotoStorage
 import io.github.cyberseclab.geovault.data.local.dao.CategoryDao
+import io.github.cyberseclab.geovault.data.local.dao.FolderDao
 import io.github.cyberseclab.geovault.data.local.dao.PlaceDao
 import io.github.cyberseclab.geovault.data.local.dao.TagDao
 import io.github.cyberseclab.geovault.data.local.dao.VisitDao
 import io.github.cyberseclab.geovault.data.local.entity.CategoryEntity
+import io.github.cyberseclab.geovault.data.local.entity.FolderEntity
 import io.github.cyberseclab.geovault.data.local.entity.PlaceTagCrossRef
 import io.github.cyberseclab.geovault.data.local.entity.TagEntity
 import io.github.cyberseclab.geovault.domain.model.Category
+import io.github.cyberseclab.geovault.domain.model.Folder
 import io.github.cyberseclab.geovault.domain.model.Place
 import io.github.cyberseclab.geovault.domain.model.Tag
 import io.github.cyberseclab.geovault.domain.model.Visit
@@ -30,6 +33,7 @@ class PlacesRepository @Inject constructor(
     private val visitDao: VisitDao,
     private val categoryDao: CategoryDao,
     private val tagDao: TagDao,
+    private val folderDao: FolderDao,
     private val photoStorage: PhotoStorage,
 ) {
     val places: Flow<List<Place>> = combine(
@@ -46,6 +50,75 @@ class PlacesRepository @Inject constructor(
 
     val tags: Flow<List<Tag>> = tagDao.observeAllTags().map { list ->
         list.map { it.toDomain() }
+    }
+
+    val folders: Flow<List<Folder>> = folderDao.observeAll().map { list ->
+        list.map { it.toDomain() }
+    }
+
+    // ── Folder management ────────────────────────────────────────────────────
+
+    suspend fun createFolder(name: String, description: String = ""): Folder? {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return null
+        val minOrder = folderDao.getMinSortOrder() ?: 0
+        val now = System.currentTimeMillis()
+        val entity = FolderEntity(
+            name = trimmed,
+            description = description.trim(),
+            sortOrder = minOrder - 1,
+            createdAt = now,
+            updatedAt = now,
+        )
+        folderDao.insertIgnore(entity)
+        return entity.toDomain()
+    }
+
+    suspend fun renameFolder(folderId: String, newName: String, newDescription: String? = null) {
+        val trimmed = newName.trim()
+        if (trimmed.isEmpty()) return
+        val existing = folderDao.getById(folderId) ?: return
+        folderDao.update(
+            existing.copy(
+                name = trimmed,
+                description = newDescription?.trim() ?: existing.description,
+                updatedAt = System.currentTimeMillis(),
+            )
+        )
+    }
+
+    /** Safely deletes a folder without deleting its places (moves them to Unfiled). */
+    suspend fun deleteFolder(folderId: String) {
+        placeDao.clearFolderReference(folderId, System.currentTimeMillis())
+        folderDao.deleteById(folderId)
+    }
+
+    suspend fun moveFolderUp(folderId: String) {
+        val list = folderDao.getAll().toMutableList()
+        val idx = list.indexOfFirst { it.id == folderId }
+        if (idx <= 0) return
+        val item = list.removeAt(idx)
+        list.add(idx - 1, item)
+        persistFolderOrder(list)
+    }
+
+    suspend fun moveFolderDown(folderId: String) {
+        val list = folderDao.getAll().toMutableList()
+        val idx = list.indexOfFirst { it.id == folderId }
+        if (idx < 0 || idx >= list.lastIndex) return
+        val item = list.removeAt(idx)
+        list.add(idx + 1, item)
+        persistFolderOrder(list)
+    }
+
+    suspend fun movePlacesToFolder(placeIds: Collection<String>, folderId: String?) {
+        if (placeIds.isEmpty()) return
+        placeDao.setFolderForPlaces(placeIds.toList(), folderId, System.currentTimeMillis())
+    }
+
+    private suspend fun persistFolderOrder(ordered: List<FolderEntity>) {
+        val updated = ordered.mapIndexed { index, entity -> entity.copy(sortOrder = index) }
+        folderDao.updateAll(updated)
     }
 
     // ── Built-in categories seeding ──────────────────────────────────────────

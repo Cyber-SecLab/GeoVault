@@ -45,7 +45,25 @@
 
     <!-- 一键 GPS 采集 -->
     <string name="gps_quick_save_title">一键保存当前 GPS 位置</string>
+    <string name="gps_quick_save_in_folder">一键保存当前 GPS 到「%1$s」</string>
     <string name="gps_quick_save_subtitle">完全离线 · 记录实时坐标、定位精度与海拔</string>
+
+    <!-- 文件夹管理 -->
+    <string name="home_mode_folders">文件夹</string>
+    <string name="home_mode_all_places">全部地点</string>
+    <string name="place_folder_label">所属文件夹</string>
+    <string name="folder_unfiled">未归类地点</string>
+    <string name="folder_create_title">新建文件夹</string>
+    <string name="folder_rename_title">重命名文件夹</string>
+    <string name="folder_rename_action">重命名</string>
+    <string name="folder_name_label">文件夹名称</string>
+    <string name="folder_name_hint">例如：日本旅行、常去地点、工作</string>
+    <string name="folder_desc_label">说明（可选）</string>
+    <string name="folder_move_places">移动到文件夹</string>
+    <string name="folder_empty_title">暂无文件夹</string>
+    <string name="folder_empty_subtitle">按行程或主题创建文件夹，自然归档你的位置数据</string>
+    <string name="folder_delete_confirm_title">删除文件夹「%1$s」？</string>
+    <string name="folder_delete_confirm_body">该文件夹内的地点不会被删除，将自动移至「未归类地点」。</string>
     <string name="gps_capturing_title">正在获取 GPS 定位…</string>
     <string name="gps_capturing_subtitle">正在等待最新定位信号（不使用过期缓存）</string>
     <string name="gps_saved_title">已保存：%1$s</string>

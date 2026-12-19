@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.0] - 2026-12-19
+
+### Added
+- **Independent Folders (`Room v8 / MIGRATION_7_8`, non-destructive)**: organize saved places by trip, project, or theme alongside place categories.
+- **Folder View as Default Home**: Home screen now defaults to Folder View with a top one-tap toggle to switch between **Folders** and **All Places (by Country)**.
+- **Folder Management**: create, rename, reorder (Move Up / Move Down), and safely delete folders (member places are preserved in "Unfiled", never deleted).
+- **Folder-Aware Capture & Batch Move**: tapping One-Tap GPS Capture or `+` inside a folder saves directly into that folder; long-press batch toolbar adds **Move to Folder**; Add/Edit screens include a Folder Picker; Detail screen shows the folder badge.
+- **Backup & JSON Support**: full `.geovault` / `.geovault.enc` backups and JSON exports preserve `folders` and each place's `folderId`.
+
 ## [0.1.1] - 2026-12-18
 
 ### Added

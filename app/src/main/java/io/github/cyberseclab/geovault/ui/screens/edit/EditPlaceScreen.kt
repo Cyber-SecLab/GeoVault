@@ -50,6 +50,7 @@ import io.github.cyberseclab.geovault.R
 import io.github.cyberseclab.geovault.domain.model.CoordinateSystem
 import io.github.cyberseclab.geovault.domain.model.PrivacyLevel
 import io.github.cyberseclab.geovault.ui.components.CategoryPicker
+import io.github.cyberseclab.geovault.ui.components.FolderPicker
 import io.github.cyberseclab.geovault.ui.components.PhotoPickerRow
 import io.github.cyberseclab.geovault.ui.screens.add.privacyLevelLabelRes
 import io.github.cyberseclab.geovault.ui.theme.LocalIsDark
@@ -65,6 +66,7 @@ fun EditPlaceScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val categories by viewModel.categories.collectAsState()
+    val folders by viewModel.folders.collectAsState()
     val isDark = LocalIsDark.current
     var showOsmPrivacyWarning by remember { mutableStateOf(false) }
 
@@ -275,6 +277,20 @@ fun EditPlaceScreen(
                         selectedKey = uiState.categoryKey,
                         onSelect = viewModel::onCategorySelected,
                     )
+
+                    if (folders.isNotEmpty()) {
+                        Text(
+                            text = stringResource(R.string.place_folder_label),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+                        )
+                        FolderPicker(
+                            folders = folders,
+                            selectedFolderId = uiState.folderId,
+                            onSelect = viewModel::onFolderSelected,
+                        )
+                    }
 
                     OutlinedTextField(
                         value = uiState.tagsText,

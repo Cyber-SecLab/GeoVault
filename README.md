@@ -15,8 +15,8 @@ GeoVault helps you capture, organize, tag, search, back up, and migrate your per
 - **Share Link Receiver**: Share locations from Google Maps, Amap (auto-detected `GCJ-02`), or `geo:` links directly into GeoVault.
 
 ### Personal Geolocation Database
-- **Room / SQLite v7** with explicit non-destructive migrations (`MIGRATION_1_2` through `MIGRATION_6_7`) and exported schemas.
-- **Organization**: Built-in + custom categories with custom sort order (Pin to Top / Move Up / Move Down, new categories appear first), normalized tags, keyword search (name, country, city, address, notes, tags), multi-filter, visit history with photos, Haversine duplicate detection, and long-press multi-select batch operations (batch tag, batch export, batch delete).
+- **Room / SQLite v8** with explicit non-destructive migrations (`MIGRATION_1_2` through `MIGRATION_7_8`) and exported schemas.
+- **Folders & Organization**: Independent **Folders** (default Home Folder View + one-tap toggle to All Places by Country, create/rename/reorder/safe-delete, batch Move to Folder, folder-aware GPS & manual capture), built-in + custom categories with custom sort order, normalized tags, keyword search, multi-filter, visit history with photos, Haversine duplicate detection, and long-press multi-select batch operations.
 
 ### Open Data Exchange
 - **Bidirectional CSV, KML 2.2, GPX 1.1, and JSON v7** import & export.

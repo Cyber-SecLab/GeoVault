@@ -93,6 +93,7 @@ fun PlaceDetailScreen(
     val uiState by viewModel.uiState.collectAsState()
     val visits by viewModel.visits.collectAsState()
     val categories by viewModel.categories.collectAsState()
+    val folders by viewModel.folders.collectAsState()
     val isDark = LocalIsDark.current
     val context = LocalContext.current
     val place = uiState.place
@@ -175,8 +176,10 @@ fun PlaceDetailScreen(
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
+                            val folderName = place.folderId?.let { fid -> folders.firstOrNull { it.id == fid }?.name }
+                            val catText = resolveCategoryDisplayName(place.categoryKey, categories)
                             Text(
-                                text = resolveCategoryDisplayName(place.categoryKey, categories),
+                                text = if (folderName != null) "$folderName · $catText" else catText,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                             )

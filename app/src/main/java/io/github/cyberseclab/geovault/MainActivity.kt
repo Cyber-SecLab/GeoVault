@@ -141,7 +141,9 @@ private fun GeoVaultNavHost(
             }
 
             PlacesScreen(
-                onAddPlace = { query -> navController.navigate(GeoVaultRoute.AddPlace.createRoute(query)) },
+                onAddPlace = { query, folderId ->
+                    navController.navigate(GeoVaultRoute.AddPlace.createRoute(initialQuery = query, folderId = folderId))
+                },
                 onPlaceDetail = { placeId -> navController.navigate(GeoVaultRoute.PlaceDetail.createRoute(placeId)) },
                 onEditPlace = { placeId -> navController.navigate(GeoVaultRoute.EditPlace.createRoute(placeId)) },
                 onCategoriesTags = { navController.navigate(GeoVaultRoute.CategoriesTags.route) },
@@ -183,6 +185,10 @@ private fun GeoVaultNavHost(
                 navArgument(GeoVaultRoute.PREFILL_SOURCE_ARG) {
                     type = NavType.StringType
                     defaultValue = "manual"
+                },
+                navArgument(GeoVaultRoute.PREFILL_FOLDER_ARG) {
+                    type = NavType.StringType
+                    defaultValue = ""
                 },
             ),
         ) {

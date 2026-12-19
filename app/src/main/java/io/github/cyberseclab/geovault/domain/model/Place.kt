@@ -29,6 +29,7 @@ data class Place(
     val source: String = PlaceSource.MANUAL,
     val privacyLevel: PrivacyLevel = PrivacyLevel.NORMAL,
     val capturedAt: Long? = null,
+    val folderId: String? = null,
     val createdAt: Long,
     val updatedAt: Long,
 )
@@ -55,6 +56,7 @@ fun PlaceEntity.toDomain(tags: List<String> = emptyList()): Place = Place(
     source = source,
     privacyLevel = PrivacyLevel.fromStorageKey(privacyLevel),
     capturedAt = capturedAt,
+    folderId = folderId,
     createdAt = createdAt,
     updatedAt = updatedAt,
 )
@@ -79,6 +81,7 @@ fun Place.toEntity(): PlaceEntity = PlaceEntity(
     source = source,
     privacyLevel = privacyLevel.storageKey,
     capturedAt = capturedAt,
+    folderId = folderId,
     createdAt = createdAt,
     updatedAt = updatedAt,
     deleted = false,
@@ -107,6 +110,7 @@ fun newPlace(
     source: String = PlaceSource.MANUAL,
     privacyLevel: PrivacyLevel = PrivacyLevel.NORMAL,
     capturedAt: Long? = null,
+    folderId: String? = null,
     id: String = UUID.randomUUID().toString(),
 ): Place {
     val now = System.currentTimeMillis()
@@ -132,6 +136,7 @@ fun newPlace(
         source = source,
         privacyLevel = privacyLevel,
         capturedAt = capturedAt,
+        folderId = folderId,
         createdAt = now,
         updatedAt = now,
     )

@@ -11,6 +11,7 @@ import io.github.cyberseclab.geovault.data.remote.ReverseGeocodeOutcome
 import io.github.cyberseclab.geovault.data.repository.PlacesRepository
 import io.github.cyberseclab.geovault.domain.model.Category
 import io.github.cyberseclab.geovault.domain.model.CoordinateSystem
+import io.github.cyberseclab.geovault.domain.model.Folder
 import io.github.cyberseclab.geovault.domain.model.Place
 import io.github.cyberseclab.geovault.domain.model.PlaceSource
 import io.github.cyberseclab.geovault.domain.model.PrivacyLevel
@@ -40,6 +41,7 @@ data class AddPlaceUiState(
     val city: String = "",
     val country: String = "",
     val categoryKey: String = PlaceCategory.ATTRACTION.storageKey,
+    val folderId: String? = null,
     val tagsText: String = "",
     val privacyLevel: PrivacyLevel = PrivacyLevel.NORMAL,
     val note: String = "",
@@ -87,6 +89,9 @@ class AddPlaceViewModel @Inject constructor(
     val categories: StateFlow<List<Category>> = placesRepository.categories
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val folders: StateFlow<List<Folder>> = placesRepository.folders
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     private val _uiState = MutableStateFlow(AddPlaceUiState())
     val uiState: StateFlow<AddPlaceUiState> = _uiState.asStateFlow()
 
@@ -96,6 +101,7 @@ class AddPlaceViewModel @Inject constructor(
         val prefillLon: String? = savedStateHandle[GeoVaultRoute.PREFILL_LON_ARG]
         val prefillCrs: String? = savedStateHandle[GeoVaultRoute.PREFILL_CRS_ARG]
         val prefillSource: String? = savedStateHandle[GeoVaultRoute.PREFILL_SOURCE_ARG]
+        val prefillFolder: String? = savedStateHandle[GeoVaultRoute.PREFILL_FOLDER_ARG]
 
         _uiState.update { state ->
             state.copy(
@@ -104,6 +110,7 @@ class AddPlaceViewModel @Inject constructor(
                 longitudeText = prefillLon.orEmpty(),
                 coordinateSystem = CoordinateSystem.fromStorageKey(prefillCrs),
                 source = prefillSource?.takeIf { it.isNotBlank() } ?: PlaceSource.MANUAL,
+                folderId = prefillFolder?.takeIf { it.isNotBlank() },
             )
         }
 
@@ -156,6 +163,10 @@ class AddPlaceViewModel @Inject constructor(
 
     fun onCategorySelected(categoryKey: String) {
         _uiState.update { it.copy(categoryKey = categoryKey) }
+    }
+
+    fun onFolderSelected(folderId: String?) {
+        _uiState.update { it.copy(folderId = folderId) }
     }
 
     fun onTagsChange(tagsText: String) {
@@ -265,6 +276,7 @@ class AddPlaceViewModel @Inject constructor(
                 photoPath = state.photoPath,
                 source = state.source,
                 privacyLevel = state.privacyLevel,
+                folderId = state.folderId,
             )
             placesRepository.savePlace(place)
             _uiState.update { it.copy(isSaved = true) }

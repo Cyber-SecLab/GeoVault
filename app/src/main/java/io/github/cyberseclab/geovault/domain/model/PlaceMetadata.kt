@@ -1,6 +1,7 @@
 package io.github.cyberseclab.geovault.domain.model
 
 import io.github.cyberseclab.geovault.data.local.entity.CategoryEntity
+import io.github.cyberseclab.geovault.data.local.entity.FolderEntity
 import io.github.cyberseclab.geovault.data.local.entity.TagEntity
 
 /**
@@ -74,4 +75,22 @@ fun TagEntity.toDomain(): Tag = Tag(
     id = id,
     name = name,
     createdAt = createdAt,
+)
+
+data class Folder(
+    val id: String,
+    val name: String,
+    val description: String = "",
+    val sortOrder: Int = 0,
+    val createdAt: Long = 0L,
+    val updatedAt: Long = 0L,
+)
+
+fun FolderEntity.toDomain(): Folder = Folder(
+    id = id,
+    name = name,
+    description = description,
+    sortOrder = sortOrder,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
 )

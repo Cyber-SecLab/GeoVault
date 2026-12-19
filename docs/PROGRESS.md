@@ -113,3 +113,17 @@ Implemented full local & AES-256-GCM encrypted backup/restore bundling the entir
 ### Build & Test Results
 - **Command**: `./gradlew assembleDebug testDebugUnitTest --console=plain`
 - **Result**: `BUILD SUCCESSFUL` in `7s` (0 errors, 0 warnings, 26 unit tests passed).
+
+---
+
+## Session 3 — Independent Folders & Default Folder View (Room v8)
+
+### Changes Made
+- **Database v8 (`MIGRATION_7_8`, non-destructive)**: Added `folders` table (`FolderEntity`, `FolderDao`) and nullable `places.folderId` column; exported schema `8.json`.
+- **Home Folder View**: Home screen defaults to Folder View with top one-tap toggle (`Folders` / `All Places`), `+ New Folder`, folder cards with place counts & Rename / Move Up / Move Down / Safe Delete menu (deleting a folder moves places to "Unfiled" without data loss), plus automatic "Unfiled" folder card.
+- **Folder-Aware Capture & Editing**: Opening a folder and tapping One-Tap GPS Capture or `+` saves directly into that folder; added `FolderPicker` to `AddPlaceScreen` & `EditPlaceScreen`, folder badge to `PlaceDetailScreen`, and **Move to Folder** to Batch Selection Mode.
+- **Backup & Serialization**: Updated `PlacesJsonSerializer` and `BackupManager` (schema v8) to preserve `folders` and `folderId`.
+
+### Build & Test Results
+- **Command**: `./gradlew assembleDebug testDebugUnitTest --console=plain`
+- **Result**: `BUILD SUCCESSFUL` in `27s` (0 errors, 0 warnings, 26 unit tests passed, `8.json` exported).

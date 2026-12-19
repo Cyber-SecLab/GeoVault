@@ -44,6 +44,7 @@ object PlacesJsonSerializer {
             obj.put("source", place.source)
             obj.put("privacyLevel", place.privacyLevel)
             obj.put("capturedAt", place.capturedAt ?: JSONObject.NULL)
+            obj.put("folderId", place.folderId ?: JSONObject.NULL)
             obj.put("createdAt", place.createdAt)
             obj.put("updatedAt", place.updatedAt)
             obj.put("deleted", place.deleted)
@@ -111,6 +112,7 @@ object PlacesJsonSerializer {
                     source = obj.optString("source", "import_json").ifBlank { "import_json" },
                     privacyLevel = obj.optString("privacyLevel", "normal").ifBlank { "normal" },
                     capturedAt = obj.optNullableLong("capturedAt"),
+                    folderId = if (obj.has("folderId") && !obj.isNull("folderId")) obj.optString("folderId").takeIf { it.isNotBlank() } else null,
                     createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
                     updatedAt = obj.optLong("updatedAt", System.currentTimeMillis()),
                     deleted = obj.optBoolean("deleted", false),

@@ -13,7 +13,8 @@ sealed class GeoVaultRoute(val route: String) {
             "&$PREFILL_LAT_ARG={$PREFILL_LAT_ARG}" +
             "&$PREFILL_LON_ARG={$PREFILL_LON_ARG}" +
             "&$PREFILL_CRS_ARG={$PREFILL_CRS_ARG}" +
-            "&$PREFILL_SOURCE_ARG={$PREFILL_SOURCE_ARG}"
+            "&$PREFILL_SOURCE_ARG={$PREFILL_SOURCE_ARG}" +
+            "&$PREFILL_FOLDER_ARG={$PREFILL_FOLDER_ARG}"
     ) {
         fun createRoute(
             initialQuery: String = "",
@@ -21,17 +22,20 @@ sealed class GeoVaultRoute(val route: String) {
             lon: Double? = null,
             crs: String = "WGS-84",
             source: String = "manual",
+            folderId: String? = null,
         ): String {
             val encodedQuery = Uri.encode(initialQuery)
             val latStr = lat?.toString().orEmpty()
             val lonStr = lon?.toString().orEmpty()
             val encodedCrs = Uri.encode(crs)
             val encodedSource = Uri.encode(source)
+            val encodedFolder = Uri.encode(folderId.orEmpty())
             return "add_place?$INITIAL_QUERY_ARG=$encodedQuery" +
                 "&$PREFILL_LAT_ARG=$latStr" +
                 "&$PREFILL_LON_ARG=$lonStr" +
                 "&$PREFILL_CRS_ARG=$encodedCrs" +
-                "&$PREFILL_SOURCE_ARG=$encodedSource"
+                "&$PREFILL_SOURCE_ARG=$encodedSource" +
+                "&$PREFILL_FOLDER_ARG=$encodedFolder"
         }
     }
     object EditPlace : GeoVaultRoute("edit_place/{$PLACE_ID_ARG}") {
@@ -58,5 +62,6 @@ sealed class GeoVaultRoute(val route: String) {
         const val PREFILL_LON_ARG = "prefillLon"
         const val PREFILL_CRS_ARG = "prefillCrs"
         const val PREFILL_SOURCE_ARG = "prefillSource"
+        const val PREFILL_FOLDER_ARG = "prefillFolder"
     }
 }

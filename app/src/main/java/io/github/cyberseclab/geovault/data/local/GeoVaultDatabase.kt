@@ -5,10 +5,12 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.cyberseclab.geovault.data.local.dao.CategoryDao
+import io.github.cyberseclab.geovault.data.local.dao.FolderDao
 import io.github.cyberseclab.geovault.data.local.dao.PlaceDao
 import io.github.cyberseclab.geovault.data.local.dao.TagDao
 import io.github.cyberseclab.geovault.data.local.dao.VisitDao
 import io.github.cyberseclab.geovault.data.local.entity.CategoryEntity
+import io.github.cyberseclab.geovault.data.local.entity.FolderEntity
 import io.github.cyberseclab.geovault.data.local.entity.PlaceEntity
 import io.github.cyberseclab.geovault.data.local.entity.PlaceTagCrossRef
 import io.github.cyberseclab.geovault.data.local.entity.TagEntity
@@ -21,8 +23,9 @@ import io.github.cyberseclab.geovault.data.local.entity.VisitEntity
         CategoryEntity::class,
         TagEntity::class,
         PlaceTagCrossRef::class,
+        FolderEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class GeoVaultDatabase : RoomDatabase() {
@@ -30,6 +33,7 @@ abstract class GeoVaultDatabase : RoomDatabase() {
     abstract fun visitDao(): VisitDao
     abstract fun categoryDao(): CategoryDao
     abstract fun tagDao(): TagDao
+    abstract fun folderDao(): FolderDao
 
     companion object {
         const val DATABASE_NAME = "geovault.db"
@@ -140,6 +144,30 @@ abstract class GeoVaultDatabase : RoomDatabase() {
                 )
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_place_tags_placeId ON place_tags(placeId)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_place_tags_tagId ON place_tags(tagId)")
+            }
+        }
+
+        /**
+         * GeoVault v8 migration:
+         * - Adds `folders` table for trip/topic folder organization.
+         * - Adds nullable `folderId` column to `places` (null = Unfiled).
+         * Strictly non-destructive: all existing places, visits, categories, and tags are preserved.
+         */
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS folders (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        name TEXT NOT NULL,
+                        description TEXT NOT NULL DEFAULT '',
+                        sortOrder INTEGER NOT NULL DEFAULT 0,
+                        createdAt INTEGER NOT NULL,
+                        updatedAt INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("ALTER TABLE places ADD COLUMN folderId TEXT DEFAULT NULL")
             }
         }
     }

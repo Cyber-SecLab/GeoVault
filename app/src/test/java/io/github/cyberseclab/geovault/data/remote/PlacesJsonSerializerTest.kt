@@ -26,6 +26,7 @@ class PlacesJsonSerializerTest {
             source = "gps",
             privacyLevel = "private",
             capturedAt = 1_700_000_000_000L,
+            folderId = "folder-uk-trip",
             createdAt = 1_700_000_000_000L,
             updatedAt = 1_700_000_100_000L,
         )
@@ -62,6 +63,7 @@ class PlacesJsonSerializerTest {
         assertEquals("gps", p.source)
         assertEquals("private", p.privacyLevel)
         assertEquals(1_700_000_000_000L, p.capturedAt)
+        assertEquals("folder-uk-trip", p.folderId)
 
         assertEquals(listOf("astronomy", "london"), decodedTags[place.id])
 

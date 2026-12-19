@@ -1,6 +1,7 @@
 package io.github.cyberseclab.geovault.ui.screens.list
 
 import android.Manifest
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -21,19 +22,27 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
+import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FilterList
-import androidx.compose.material.icons.automirrored.outlined.Label
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Settings
@@ -41,14 +50,18 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,10 +84,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import io.github.cyberseclab.geovault.R
 import io.github.cyberseclab.geovault.domain.model.Category
+import io.github.cyberseclab.geovault.domain.model.Folder
 import io.github.cyberseclab.geovault.domain.model.Place as DomainPlace
 import io.github.cyberseclab.geovault.domain.model.Tag
 import io.github.cyberseclab.geovault.ui.components.PlaceListItem
@@ -83,6 +98,7 @@ import io.github.cyberseclab.geovault.ui.theme.categoryAccentColorForKey
 import io.github.cyberseclab.geovault.ui.theme.categoryDisplayName
 import io.github.cyberseclab.geovault.ui.theme.categoryIconForKey
 import io.github.cyberseclab.geovault.ui.theme.geoVaultBackground
+import io.github.cyberseclab.geovault.ui.theme.geoVaultCard
 import io.github.cyberseclab.geovault.ui.theme.geoVaultCardElevated
 import io.github.cyberseclab.geovault.ui.theme.geoVaultChip
 import io.github.cyberseclab.geovault.ui.theme.resolveCategoryDisplayName
@@ -92,7 +108,7 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlacesScreen(
-    onAddPlace: (String) -> Unit,
+    onAddPlace: (String, String?) -> Unit,
     onPlaceDetail: (String) -> Unit,
     onEditPlace: (String) -> Unit,
     onCategoriesTags: () -> Unit,
@@ -104,14 +120,27 @@ fun PlacesScreen(
     val uiState by viewModel.uiState.collectAsState()
     val allCategories by viewModel.allCategories.collectAsState()
     val allTags by viewModel.allTags.collectAsState()
+    val allFolders by viewModel.allFolders.collectAsState()
+    val folderSummaries by viewModel.folderSummaries.collectAsState()
+    val unfiledCount by viewModel.unfiledCount.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
     val totalCount by viewModel.totalCount.collectAsState()
+
     var showMoreFilters by remember { mutableStateOf(false) }
     var showBatchDeleteConfirm by remember { mutableStateOf(false) }
     var showBatchTagDialog by remember { mutableStateOf(false) }
-    val isDark = LocalIsDark.current
+    var showBatchMoveFolderDialog by remember { mutableStateOf(false) }
+    var showCreateFolderDialog by remember { mutableStateOf(false) }
+    var editingFolder by remember { mutableStateOf<Folder?>(null) }
+    var deletingFolder by remember { mutableStateOf<Folder?>(null) }
 
+    val isDark = LocalIsDark.current
     val defaultGpsPrefix = stringResource(R.string.gps_default_place_prefix)
+
+    // Back press closes opened folder first instead of exiting app
+    BackHandler(enabled = uiState.viewMode == HomeViewMode.FOLDERS && uiState.openedFolderId != null) {
+        viewModel.closeOpenedFolder()
+    }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -141,6 +170,12 @@ fun PlacesScreen(
         else -> Icons.Outlined.LightMode
     }
 
+    val openedFolderTitle = when (uiState.openedFolderId) {
+        null -> null
+        UNFILED_FOLDER_ID -> stringResource(R.string.folder_unfiled)
+        else -> allFolders.firstOrNull { it.id == uiState.openedFolderId }?.name
+    }
+
     Scaffold(
         topBar = {
             if (uiState.isSelectionMode) {
@@ -159,6 +194,12 @@ fun PlacesScreen(
                     actions = {
                         IconButton(onClick = viewModel::selectAllVisible) {
                             Icon(Icons.Outlined.SelectAll, contentDescription = stringResource(R.string.batch_select_all))
+                        }
+                        IconButton(onClick = { showBatchMoveFolderDialog = true }) {
+                            Icon(
+                                Icons.AutoMirrored.Outlined.DriveFileMove,
+                                contentDescription = stringResource(R.string.folder_move_places),
+                            )
                         }
                         IconButton(onClick = {
                             val ids = uiState.selectedPlaceIds.toList()
@@ -220,7 +261,7 @@ fun PlacesScreen(
         floatingActionButton = {
             if (!uiState.isSelectionMode) {
                 FloatingActionButton(
-                    onClick = { onAddPlace("") },
+                    onClick = { onAddPlace("", uiState.activeFolderIdForCreation) },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ) {
@@ -243,59 +284,92 @@ fun PlacesScreen(
                 // Prominent One-Tap Offline GPS Capture Card
                 QuickGpsCaptureCard(
                     gpsState = uiState.gpsState,
+                    targetFolderName = if (uiState.activeFolderIdForCreation != null) openedFolderTitle else null,
                     isDark = isDark,
                     onCaptureClick = { triggerGpsCapture() },
                     onDismissStatus = viewModel::dismissGpsStatus,
                 )
 
-                SearchBar(
-                    query = uiState.searchQuery,
-                    onQueryChange = viewModel::setSearchQuery,
-                )
-
-                CategoryFilterRow(
-                    categories = allCategories,
-                    selectedKeys = uiState.selectedCategoryKeys,
-                    onToggle = viewModel::toggleCategory,
-                    onMoreFilters = { showMoreFilters = true },
+                // Top View Mode Toggle: Folders (default) vs All Places (by Country)
+                ViewModeToggleBar(
+                    viewMode = uiState.viewMode,
                     isDark = isDark,
+                    onSelectMode = viewModel::setViewMode,
+                    onCreateFolder = { showCreateFolderDialog = true },
                 )
 
-                if (allTags.isNotEmpty()) {
-                    TagFilterRow(
-                        tags = allTags,
-                        selectedTags = uiState.selectedTags,
-                        onToggle = viewModel::toggleTagFilter,
+                val showingFolderRoot = uiState.viewMode == HomeViewMode.FOLDERS && uiState.openedFolderId == null
+
+                if (showingFolderRoot) {
+                    FolderRootList(
+                        summaries = folderSummaries,
+                        unfiledCount = unfiledCount,
+                        isDark = isDark,
+                        onOpenFolder = viewModel::openFolder,
+                        onOpenUnfiled = { viewModel.openFolder(UNFILED_FOLDER_ID) },
+                        onRenameFolder = { editingFolder = it },
+                        onMoveUp = viewModel::moveFolderUp,
+                        onMoveDown = viewModel::moveFolderDown,
+                        onDeleteFolder = { deletingFolder = it },
+                        onCreateFolder = { showCreateFolderDialog = true },
+                    )
+                } else {
+                    if (openedFolderTitle != null) {
+                        OpenedFolderBreadcrumb(
+                            folderName = openedFolderTitle,
+                            onBack = viewModel::closeOpenedFolder,
+                        )
+                    }
+
+                    SearchBar(
+                        query = uiState.searchQuery,
+                        onQueryChange = viewModel::setSearchQuery,
+                    )
+
+                    CategoryFilterRow(
+                        categories = allCategories,
+                        selectedKeys = uiState.selectedCategoryKeys,
+                        onToggle = viewModel::toggleCategory,
+                        onMoreFilters = { showMoreFilters = true },
                         isDark = isDark,
                     )
-                }
 
-                Box(modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
-                    if (sections.isEmpty()) {
-                        EmptyState(
-                            hasFilters = uiState.searchQuery.isNotBlank() ||
-                                uiState.selectedCategoryKeys.isNotEmpty() ||
-                                uiState.selectedTags.isNotEmpty(),
-                            searchQuery = uiState.searchQuery,
-                            onAddPlace = onAddPlace,
+                    if (allTags.isNotEmpty()) {
+                        TagFilterRow(
+                            tags = allTags,
+                            selectedTags = uiState.selectedTags,
+                            onToggle = viewModel::toggleTagFilter,
+                            isDark = isDark,
                         )
-                    } else {
-                        CountryGroupedList(
-                            sections = sections,
-                            categories = allCategories,
-                            selectedIds = uiState.selectedPlaceIds,
-                            isSelectionMode = uiState.isSelectionMode,
-                            onPlaceClick = { placeId ->
-                                if (uiState.isSelectionMode) {
+                    }
+
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+                        if (sections.isEmpty()) {
+                            EmptyState(
+                                hasFilters = uiState.searchQuery.isNotBlank() ||
+                                    uiState.selectedCategoryKeys.isNotEmpty() ||
+                                    uiState.selectedTags.isNotEmpty(),
+                                searchQuery = uiState.searchQuery,
+                                onAddPlace = { q -> onAddPlace(q, uiState.activeFolderIdForCreation) },
+                            )
+                        } else {
+                            CountryGroupedList(
+                                sections = sections,
+                                categories = allCategories,
+                                selectedIds = uiState.selectedPlaceIds,
+                                isSelectionMode = uiState.isSelectionMode,
+                                onPlaceClick = { placeId ->
+                                    if (uiState.isSelectionMode) {
+                                        viewModel.toggleSelection(placeId)
+                                    } else {
+                                        onPlaceDetail(placeId)
+                                    }
+                                },
+                                onPlaceLongClick = { placeId ->
                                     viewModel.toggleSelection(placeId)
-                                } else {
-                                    onPlaceDetail(placeId)
-                                }
-                            },
-                            onPlaceLongClick = { placeId ->
-                                viewModel.toggleSelection(placeId)
-                            },
-                        )
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -310,6 +384,89 @@ fun PlacesScreen(
             onToggleCategory = viewModel::toggleCategory,
             onShowVisitedChange = viewModel::setShowVisited,
             onDismiss = { showMoreFilters = false },
+        )
+    }
+
+    if (showCreateFolderDialog) {
+        FolderEditorDialog(
+            title = stringResource(R.string.folder_create_title),
+            initialName = "",
+            initialDescription = "",
+            onDismiss = { showCreateFolderDialog = false },
+            onConfirm = { name, desc ->
+                viewModel.createFolder(name, desc)
+                showCreateFolderDialog = false
+            },
+        )
+    }
+
+    editingFolder?.let { folder ->
+        FolderEditorDialog(
+            title = stringResource(R.string.folder_rename_title),
+            initialName = folder.name,
+            initialDescription = folder.description,
+            onDismiss = { editingFolder = null },
+            onConfirm = { name, desc ->
+                viewModel.renameFolder(folder.id, name, desc)
+                editingFolder = null
+            },
+        )
+    }
+
+    deletingFolder?.let { folder ->
+        AlertDialog(
+            onDismissRequest = { deletingFolder = null },
+            title = { Text(stringResource(R.string.folder_delete_confirm_title, folder.name)) },
+            text = { Text(stringResource(R.string.folder_delete_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteFolder(folder.id)
+                    deletingFolder = null
+                }) {
+                    Text(stringResource(R.string.place_detail_confirm_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingFolder = null }) {
+                    Text(stringResource(R.string.dialog_cancel))
+                }
+            },
+        )
+    }
+
+    if (showBatchMoveFolderDialog) {
+        AlertDialog(
+            onDismissRequest = { showBatchMoveFolderDialog = false },
+            title = { Text(stringResource(R.string.folder_move_places)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.moveSelectedPlacesToFolder(null)
+                            showBatchMoveFolderDialog = false
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.folder_unfiled))
+                    }
+                    allFolders.forEach { folder ->
+                        OutlinedButton(
+                            onClick = {
+                                viewModel.moveSelectedPlacesToFolder(folder.id)
+                                showBatchMoveFolderDialog = false
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(folder.name)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showBatchMoveFolderDialog = false }) {
+                    Text(stringResource(R.string.dialog_cancel))
+                }
+            },
         )
     }
 
@@ -369,8 +526,375 @@ fun PlacesScreen(
 }
 
 @Composable
+private fun ViewModeToggleBar(
+    viewMode: HomeViewMode,
+    isDark: Boolean,
+    onSelectMode: (HomeViewMode) -> Unit,
+    onCreateFolder: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .height(36.dp)
+                .geoVaultChip(isDark = isDark, selected = viewMode == HomeViewMode.FOLDERS)
+                .clip(RoundedCornerShape(50))
+                .clickable { onSelectMode(HomeViewMode.FOLDERS) }
+                .padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Outlined.Folder,
+                contentDescription = null,
+                tint = if (viewMode == HomeViewMode.FOLDERS) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = stringResource(R.string.home_mode_folders),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (viewMode == HomeViewMode.FOLDERS) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .height(36.dp)
+                .geoVaultChip(isDark = isDark, selected = viewMode == HomeViewMode.ALL_PLACES)
+                .clip(RoundedCornerShape(50))
+                .clickable { onSelectMode(HomeViewMode.ALL_PLACES) }
+                .padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Outlined.Public,
+                contentDescription = null,
+                tint = if (viewMode == HomeViewMode.ALL_PLACES) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = stringResource(R.string.home_mode_all_places),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (viewMode == HomeViewMode.ALL_PLACES) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        if (viewMode == HomeViewMode.FOLDERS) {
+            IconButton(
+                onClick = onCreateFolder,
+                modifier = Modifier.size(36.dp),
+            ) {
+                Icon(
+                    Icons.Outlined.CreateNewFolder,
+                    contentDescription = stringResource(R.string.folder_create_title),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OpenedFolderBreadcrumb(
+    folderName: String,
+    onBack: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onBack)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.AutoMirrored.Outlined.ArrowBack,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            Icons.Outlined.FolderOpen,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = folderName,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun FolderRootList(
+    summaries: List<FolderSummary>,
+    unfiledCount: Int,
+    isDark: Boolean,
+    onOpenFolder: (String) -> Unit,
+    onOpenUnfiled: () -> Unit,
+    onRenameFolder: (Folder) -> Unit,
+    onMoveUp: (String) -> Unit,
+    onMoveDown: (String) -> Unit,
+    onDeleteFolder: (Folder) -> Unit,
+    onCreateFolder: () -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (summaries.isEmpty() && unfiledCount == 0) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 40.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = stringResource(R.string.folder_empty_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.folder_empty_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                        OutlinedButton(
+                            onClick = onCreateFolder,
+                            modifier = Modifier.padding(top = 16.dp),
+                        ) {
+                            Icon(Icons.Outlined.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.folder_create_title))
+                        }
+                    }
+                }
+            }
+        }
+
+        itemsIndexed(summaries, key = { _, s -> s.folder.id }) { index, summary ->
+            var menuExpanded by remember { mutableStateOf(false) }
+            Surface(
+                onClick = { onOpenFolder(summary.folder.id) },
+                shape = RoundedCornerShape(16.dp),
+                color = Color.Transparent,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .geoVaultCard(isDark, cornerRadius = 16.dp),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Outlined.Folder,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = summary.folder.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        val sub = if (summary.folder.description.isNotBlank()) {
+                            "${stringResource(R.string.places_count_format, summary.placeCount)} · ${summary.folder.description}"
+                        } else {
+                            stringResource(R.string.places_count_format, summary.placeCount)
+                        }
+                        Text(
+                            text = sub,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Box {
+                        IconButton(onClick = { menuExpanded = true }) {
+                            Icon(
+                                Icons.Outlined.MoreVert,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = menuExpanded,
+                            onDismissRequest = { menuExpanded = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.folder_rename_action)) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onRenameFolder(summary.folder)
+                                },
+                            )
+                            if (index > 0) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.taxonomy_move_up)) },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onMoveUp(summary.folder.id)
+                                    },
+                                )
+                            }
+                            if (index < summaries.lastIndex) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.taxonomy_move_down)) },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onMoveDown(summary.folder.id)
+                                    },
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.place_detail_confirm_delete), color = MaterialTheme.colorScheme.error) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onDeleteFolder(summary.folder)
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (unfiledCount > 0) {
+            item(key = UNFILED_FOLDER_ID) {
+                Surface(
+                    onClick = onOpenUnfiled,
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.Transparent,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .geoVaultCard(isDark, cornerRadius = 16.dp),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Outlined.FolderOpen,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.folder_unfiled),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(R.string.places_count_format, unfiledCount),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolderEditorDialog(
+    title: String,
+    initialName: String,
+    initialDescription: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String, String) -> Unit,
+) {
+    var name by remember(initialName) { mutableStateOf(initialName) }
+    var description by remember(initialDescription) { mutableStateOf(initialDescription) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.folder_name_label)) },
+                    placeholder = { Text(stringResource(R.string.folder_name_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    label = { Text(stringResource(R.string.folder_desc_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = name.isNotBlank(),
+                onClick = { onConfirm(name, description) },
+            ) {
+                Text(stringResource(R.string.dialog_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.dialog_cancel))
+            }
+        },
+    )
+}
+
+@Composable
 private fun QuickGpsCaptureCard(
     gpsState: GpsCaptureState,
+    targetFolderName: String?,
     isDark: Boolean,
     onCaptureClick: () -> Unit,
     onDismissStatus: () -> Unit,
@@ -413,10 +937,16 @@ private fun QuickGpsCaptureCard(
                 text = when (gpsState) {
                     is GpsCaptureState.Capturing -> stringResource(R.string.gps_capturing_title)
                     is GpsCaptureState.Saved -> stringResource(R.string.gps_saved_title, gpsState.placeName)
-                    else -> stringResource(R.string.gps_quick_save_title)
+                    else -> if (targetFolderName != null) {
+                        stringResource(R.string.gps_quick_save_in_folder, targetFolderName)
+                    } else {
+                        stringResource(R.string.gps_quick_save_title)
+                    }
                 },
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             val subtitle = when (gpsState) {
                 is GpsCaptureState.Capturing -> stringResource(R.string.gps_capturing_subtitle)

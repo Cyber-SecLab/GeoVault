@@ -43,4 +43,6 @@ data class PlaceEntity(
     val source: String = "manual",
     val privacyLevel: String = "normal",
     val capturedAt: Long? = null,
+    // GeoVault v8 folder assignment (null = Unfiled)
+    val folderId: String? = null,
 )

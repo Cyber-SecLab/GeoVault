@@ -45,7 +45,25 @@
 
     <!-- One-tap GPS capture -->
     <string name="gps_quick_save_title">Save Current GPS Location</string>
+    <string name="gps_quick_save_in_folder">Save Current GPS to \"%1$s\"</string>
     <string name="gps_quick_save_subtitle">100% offline · captures fresh coordinates, accuracy &amp; altitude</string>
+
+    <!-- Folders -->
+    <string name="home_mode_folders">Folders</string>
+    <string name="home_mode_all_places">All Places</string>
+    <string name="place_folder_label">Folder</string>
+    <string name="folder_unfiled">Unfiled</string>
+    <string name="folder_create_title">New Folder</string>
+    <string name="folder_rename_title">Rename Folder</string>
+    <string name="folder_rename_action">Rename</string>
+    <string name="folder_name_label">Folder name</string>
+    <string name="folder_name_hint">e.g. Japan Trip, Daily Spots</string>
+    <string name="folder_desc_label">Description (optional)</string>
+    <string name="folder_move_places">Move to Folder</string>
+    <string name="folder_empty_title">No folders yet</string>
+    <string name="folder_empty_subtitle">Create folders to organize places by trip, project, or theme</string>
+    <string name="folder_delete_confirm_title">Delete folder \"%1$s\"?</string>
+    <string name="folder_delete_confirm_body">Places inside this folder will NOT be deleted — they will be moved to Unfiled.</string>
     <string name="gps_capturing_title">Acquiring GPS fix…</string>
     <string name="gps_capturing_subtitle">Waiting for a fresh satellite fix (no stale cache)</string>
     <string name="gps_saved_title">Saved: %1$s</string>

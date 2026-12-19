@@ -12,6 +12,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.cyberseclab.geovault.data.local.GeoVaultDatabase
 import io.github.cyberseclab.geovault.data.local.dao.CategoryDao
+import io.github.cyberseclab.geovault.data.local.dao.FolderDao
 import io.github.cyberseclab.geovault.data.local.dao.PlaceDao
 import io.github.cyberseclab.geovault.data.local.dao.TagDao
 import io.github.cyberseclab.geovault.data.local.dao.VisitDao
@@ -40,6 +41,7 @@ object AppModule {
                 GeoVaultDatabase.MIGRATION_4_5,
                 GeoVaultDatabase.MIGRATION_5_6,
                 GeoVaultDatabase.MIGRATION_6_7,
+                GeoVaultDatabase.MIGRATION_7_8,
             )
             .build()
 
@@ -57,4 +59,8 @@ object AppModule {
     @Provides
     @Singleton
     fun provideTagDao(database: GeoVaultDatabase): TagDao = database.tagDao()
+
+    @Provides
+    @Singleton
+    fun provideFolderDao(database: GeoVaultDatabase): FolderDao = database.folderDao()
 }

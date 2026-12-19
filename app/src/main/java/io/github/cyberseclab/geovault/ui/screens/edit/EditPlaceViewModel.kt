@@ -11,6 +11,7 @@ import io.github.cyberseclab.geovault.data.remote.ReverseGeocodeOutcome
 import io.github.cyberseclab.geovault.data.repository.PlacesRepository
 import io.github.cyberseclab.geovault.domain.model.Category
 import io.github.cyberseclab.geovault.domain.model.CoordinateSystem
+import io.github.cyberseclab.geovault.domain.model.Folder
 import io.github.cyberseclab.geovault.domain.model.Place
 import io.github.cyberseclab.geovault.domain.model.PrivacyLevel
 import io.github.cyberseclab.geovault.domain.model.deriveCountryFromAddress
@@ -30,6 +31,7 @@ data class EditPlaceUiState(
     val isLoading: Boolean = true,
     val name: String = "",
     val categoryKey: String = PlaceCategory.ATTRACTION.storageKey,
+    val folderId: String? = null,
     val note: String = "",
     val address: String = "",
     val city: String = "",
@@ -81,6 +83,9 @@ class EditPlaceViewModel @Inject constructor(
     val categories: StateFlow<List<Category>> = placesRepository.categories
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val folders: StateFlow<List<Folder>> = placesRepository.folders
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     private val _uiState = MutableStateFlow(EditPlaceUiState())
     val uiState: StateFlow<EditPlaceUiState> = _uiState.asStateFlow()
 
@@ -97,6 +102,7 @@ class EditPlaceViewModel @Inject constructor(
                         isLoading = false,
                         name = place.name,
                         categoryKey = place.categoryKey.ifBlank { place.category.storageKey },
+                        folderId = place.folderId,
                         note = place.note,
                         address = place.address,
                         city = place.city,
@@ -150,6 +156,10 @@ class EditPlaceViewModel @Inject constructor(
 
     fun onCategorySelected(categoryKey: String) {
         _uiState.update { it.copy(categoryKey = categoryKey) }
+    }
+
+    fun onFolderSelected(folderId: String?) {
+        _uiState.update { it.copy(folderId = folderId) }
     }
 
     fun onTagsChange(tagsText: String) {
@@ -240,6 +250,7 @@ class EditPlaceViewModel @Inject constructor(
                 name = state.name.trim(),
                 category = PlaceCategory.fromStorageKey(state.categoryKey),
                 categoryKey = state.categoryKey,
+                folderId = state.folderId,
                 note = state.note.trim(),
                 address = address,
                 city = state.city.trim(),
