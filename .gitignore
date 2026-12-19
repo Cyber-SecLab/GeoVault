@@ -20,3 +20,13 @@ captures/
 # Generated
 app/release/
 app/debug/
+
+# GeoVault privacy safeguards — never commit user databases, backups, or APKs
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.geovault
+*.geovault.enc
+*.apk

@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Qarib"
+rootProject.name = "GeoVault"
 include(":app")
